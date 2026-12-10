@@ -8,7 +8,7 @@
 
 defined('ABSPATH') || exit;
 
-define('ASH_SYNC_VERSION', '1.2.0');
+define('ASH_SYNC_VERSION', '1.3.0');
 define('ASH_APP_NAME', 'ashiane-app');
 
 function ash_sync_tables() {
@@ -45,6 +45,34 @@ function ash_sync_activate() {
         pay_method varchar(20) NOT NULL DEFAULT 'cash', receipt_url text NULL,
         note text NULL, updated_at bigint(20) NOT NULL DEFAULT 0,
         PRIMARY KEY (id), KEY sub_id (sub_id)) $charset;");
+    dbDelta("CREATE TABLE {$t['installment']} (
+        id varchar(32) NOT NULL, title varchar(300) NOT NULL,
+        amount bigint(20) NOT NULL DEFAULT 0, method varchar(100) NOT NULL DEFAULT '',
+        due_date date NOT NULL, status varchar(20) NOT NULL DEFAULT 'pending',
+        note text NULL, created_at bigint(20) NOT NULL DEFAULT 0,
+        PRIMARY KEY (id), KEY due_date (due_date)) $charset;");
+    dbDelta("CREATE TABLE {$t['method']} (
+        id varchar(32) NOT NULL, name varchar(100) NOT NULL,
+        PRIMARY KEY (id)) $charset;");
+    dbDelta("CREATE TABLE {$t['income']} (
+        id varchar(32) NOT NULL, title varchar(300) NOT NULL,
+        amount bigint(20) NOT NULL DEFAULT 0, date date NOT NULL,
+        repeat_mode varchar(20) NOT NULL DEFAULT 'none',
+        repeat_until date NULL, note text NULL,
+        PRIMARY KEY (id), KEY date (date)) $charset;");
+    dbDelta("CREATE TABLE {$t['asset']} (
+        id varchar(32) NOT NULL, kind varchar(20) NOT NULL DEFAULT 'other',
+        title varchar(300) NOT NULL, qty double NOT NULL DEFAULT 0,
+        note text NULL, value_toman bigint(20) NULL,
+        PRIMARY KEY (id)) $charset;");
+    dbDelta("CREATE TABLE {$t['expense']} (
+        id varchar(32) NOT NULL, title varchar(300) NOT NULL,
+        amount bigint(20) NOT NULL DEFAULT 0, paid_amount bigint(20) NOT NULL DEFAULT 0,
+        group_name varchar(200) NOT NULL DEFAULT '', note text NULL,
+        PRIMARY KEY (id)) $charset;");
+    dbDelta("CREATE TABLE {$t['price']} (
+        pkey varchar(40) NOT NULL, pvalue double NOT NULL DEFAULT 0, updated bigint(20) NOT NULL DEFAULT 0,
+        PRIMARY KEY (pkey)) $charset;");
 }
 register_activation_hook(__FILE__, 'ash_sync_activate');
 
@@ -278,3 +306,228 @@ function ash_sync_delete($tk, $r) {
     if ($ok === false) return new WP_Error('db', 'delete failed', array('status' => 500));
     return rest_ensure_response(array('id' => $id, 'deleted' => intval($ok)));
 }
+
+// ================= v1.3: installments, methods, incomes, assets, expenses, prices =================
+
+function ash_sync_maybe_upgrade() {
+    if (get_option('ash_sync_dbv') !== ASH_SYNC_VERSION) {
+        ash_sync_activate();
+        global $wpdb;
+        $t = ash_sync_tables();
+        $n = intval($wpdb->get_var("SELECT COUNT(*) FROM {$t['method']}"));
+        if ($n === 0) {
+            foreach (array('نقد', 'چکی', 'اسنپ‌پی', 'دیجی‌پی') as $m) {
+                $wpdb->insert($t['method'], array('id' => ash_sync_sanitize_id(''), 'name' => $m));
+            }
+        }
+        update_option('ash_sync_dbv', ASH_SYNC_VERSION);
+    }
+}
+add_action('init', 'ash_sync_maybe_upgrade');
+
+function ash_schemas() {
+    return array(
+        'installments' => array('t' => 'installment', 'req' => array('title', 'due_date'),
+            'f' => array('title' => 'text', 'amount' => 'int', 'method' => 'text', 'due_date' => 'date', 'status' => 'status', 'note' => 'text'),
+            'order' => 'due_date ASC'),
+        'methods' => array('t' => 'method', 'req' => array('name'),
+            'f' => array('name' => 'text'), 'order' => 'name ASC'),
+        'incomes' => array('t' => 'income', 'req' => array('title', 'date'),
+            'f' => array('title' => 'text', 'amount' => 'int', 'date' => 'date', 'repeat' => 'repeat', 'repeat_until' => 'date?', 'note' => 'text'),
+            'order' => '`date` DESC'),
+        'assets' => array('t' => 'asset', 'req' => array('title'),
+            'f' => array('kind' => 'kind', 'title' => 'text', 'qty' => 'num', 'note' => 'text', 'value_toman' => 'int?')),
+        'expenses' => array('t' => 'expense', 'req' => array('title'),
+            'f' => array('title' => 'text', 'amount' => 'int', 'paid_amount' => 'int', 'group_name' => 'text', 'note' => 'text')),
+    );
+}
+
+function ash_g_col($api) {
+    return $api === 'repeat' ? 'repeat_mode' : $api;
+}
+
+function ash_g_validate($plural, $r, $is_create) {
+    $schemas = ash_schemas();
+    $spec = $schemas[$plural];
+    $f = array();
+    foreach ($spec['f'] as $api => $type) {
+        $has = $r->has_param($api);
+        if (!$has) {
+            if ($is_create) {
+                if ($api === 'status') $f['status'] = 'pending';
+                elseif ($api === 'repeat') $f['repeat_mode'] = 'none';
+                elseif ($api === 'kind') $f['kind'] = 'other';
+            }
+            continue;
+        }
+        $v = $r->get_param($api);
+        $col = ash_g_col($api);
+        if ($type === 'text') { $f[$col] = sanitize_text_field($v); }
+        elseif ($type === 'int') { $f[$col] = max(0, intval($v)); }
+        elseif ($type === 'int?') { $f[$col] = ($v === '' || $v === null) ? null : max(0, intval($v)); }
+        elseif ($type === 'num') { $f[$col] = max(0, floatval($v)); }
+        elseif ($type === 'date' || $type === 'date?') {
+            $s = trim((string) $v);
+            if ($s === '' && $type === 'date?') { $f[$col] = null; }
+            elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $s)) { return new WP_Error('bad_date', "$api invalid", array('status' => 400)); }
+            else { $f[$col] = $s; }
+        }
+        elseif ($type === 'status') {
+            if (!in_array($v, array('pending', 'paid'), true)) return new WP_Error('bad_value', 'status invalid', array('status' => 400));
+            $f[$col] = $v;
+        }
+        elseif ($type === 'repeat') {
+            if (!in_array($v, array('none', 'monthly'), true)) return new WP_Error('bad_value', 'repeat invalid', array('status' => 400));
+            $f[$col] = $v;
+        }
+        elseif ($type === 'kind') {
+            if (!in_array($v, array('gold', 'coin', 'dollar', 'toman', 'loan', 'other'), true)) return new WP_Error('bad_value', 'kind invalid', array('status' => 400));
+            $f[$col] = $v;
+        }
+    }
+    if ($is_create) {
+        foreach ($spec['req'] as $rk) {
+            if (!$r->has_param($rk) || trim((string) $r->get_param($rk)) === '') {
+                return new WP_Error('bad_params', "$rk required", array('status' => 400));
+            }
+        }
+        $f['id'] = ash_sync_sanitize_id($r->has_param('id') ? $r->get_param('id') : '');
+        if (isset($f['created_at']) || $plural === 'installments') $f['created_at'] = time();
+    }
+    return $f;
+}
+
+function ash_g_map_row($row) {
+    if (isset($row['repeat_mode'])) { $row['repeat'] = $row['repeat_mode']; unset($row['repeat_mode']); }
+    return $row;
+}
+
+function ash_g_list($plural) {
+    global $wpdb;
+    $t = ash_sync_tables();
+    $schemas = ash_schemas();
+    $tk = $schemas[$plural]['t'];
+    $order = isset($schemas[$plural]['order']) ? (' ORDER BY ' . $schemas[$plural]['order']) : '';
+    $rows = $wpdb->get_results("SELECT * FROM {$t[$tk]}" . $order, ARRAY_A);
+    return rest_ensure_response(array_map('ash_g_map_row', $rows ? $rows : array()));
+}
+
+function ash_g_create($plural, $r) {
+    global $wpdb;
+    $t = ash_sync_tables();
+    $schemas = ash_schemas();
+    $tk = $schemas[$plural]['t'];
+    $f = ash_g_validate($plural, $r, true);
+    if (is_wp_error($f)) return $f;
+    if (!$wpdb->insert($t[$tk], $f)) return new WP_Error('db', 'insert failed', array('status' => 500));
+    return rest_ensure_response(array('id' => $f['id']));
+}
+
+function ash_g_update($plural, $r) {
+    global $wpdb;
+    $t = ash_sync_tables();
+    $schemas = ash_schemas();
+    $tk = $schemas[$plural]['t'];
+    $id = ash_sync_sanitize_id($r['id']);
+    $f = ash_g_validate($plural, $r, false);
+    if (is_wp_error($f)) return $f;
+    if (empty($f)) return new WP_Error('empty', 'nothing to update', array('status' => 400));
+    $ok = $wpdb->update($t[$tk], $f, array('id' => $id));
+    if ($ok === false) return new WP_Error('db', 'update failed', array('status' => 500));
+    return rest_ensure_response(array('id' => $id, 'updated' => intval($ok)));
+}
+
+function ash_g_delete($plural, $r) {
+    global $wpdb;
+    $t = ash_sync_tables();
+    $schemas = ash_schemas();
+    $tk = $schemas[$plural]['t'];
+    $id = ash_sync_sanitize_id($r['id']);
+    $ok = $wpdb->delete($t[$tk], array('id' => $id));
+    if ($ok === false) return new WP_Error('db', 'delete failed', array('status' => 500));
+    return rest_ensure_response(array('id' => $id, 'deleted' => intval($ok)));
+}
+
+function ash_fetch_dollar() {
+    $res = wp_remote_get('https://api.wallex.ir/v1/markets', array('timeout' => 15));
+    if (is_wp_error($res)) return null;
+    $j = json_decode(wp_remote_retrieve_body($res), true);
+    if (!isset($j['result']['symbols']) || !is_array($j['result']['symbols'])) return null;
+    foreach ($j['result']['symbols'] as $s) {
+        if (isset($s['baseAsset'], $s['quoteAsset']) && $s['baseAsset'] === 'USDT' && $s['quoteAsset'] === 'TMN') {
+            $v = isset($s['stats']['lastPrice']) ? floatval($s['stats']['lastPrice']) : 0;
+            if ($v > 0) return array('v' => round($v), 't' => time());
+            return null;
+        }
+    }
+    return null;
+}
+
+function ash_prices_get() {
+    global $wpdb;
+    $t = ash_sync_tables();
+    $rows = $wpdb->get_results("SELECT pkey, pvalue, updated FROM {$t['price']}", ARRAY_A);
+    $m = array();
+    foreach ((array) $rows as $r) $m[$r['pkey']] = $r;
+    $fx = get_transient('ash_fx_dollar');
+    if ($fx === false) {
+        $fx = ash_fetch_dollar();
+        if ($fx) set_transient('ash_fx_dollar', $fx, 1800);
+    }
+    if ($fx) $out['dollar_irt'] = array('value' => $fx['v'] + 0, 'auto' => true, 'updated' => intval($fx['t']));
+    elseif (isset($m['dollar_irt'])) $out['dollar_irt'] = array('value' => $m['dollar_irt']['pvalue'] + 0, 'auto' => false, 'updated' => intval($m['dollar_irt']['updated']));
+    else $out['dollar_irt'] = array('value' => 0, 'auto' => false, 'updated' => 0);
+    foreach (array('gold_gram_18', 'coin_full') as $k) {
+        $out[$k] = isset($m[$k])
+            ? array('value' => $m[$k]['pvalue'] + 0, 'auto' => false, 'updated' => intval($m[$k]['updated']))
+            : array('value' => 0, 'auto' => false, 'updated' => 0);
+    }
+    return rest_ensure_response($out);
+}
+
+function ash_prices_put($r) {
+    $k = (string) $r->get_param('key');
+    if (!in_array($k, array('dollar_irt', 'gold_gram_18', 'coin_full'), true)) {
+        return new WP_Error('bad', 'invalid key', array('status' => 400));
+    }
+    $v = max(0, floatval($r->get_param('value')));
+    global $wpdb;
+    $t = ash_sync_tables();
+    $wpdb->replace($t['price'], array('pkey' => $k, 'pvalue' => $v, 'updated' => time()));
+    if ($k === 'dollar_irt') delete_transient('ash_fx_dollar');
+    return rest_ensure_response(array('key' => $k, 'value' => $v));
+}
+
+add_action('rest_api_init', function () {
+    $ns = 'ashiane/v1';
+    register_rest_route($ns, '/prices', array(
+        'methods' => 'GET', 'callback' => 'ash_prices_get', 'permission_callback' => 'ash_sync_can_read',
+    ));
+    register_rest_route($ns, '/prices', array(
+        'methods' => 'PUT', 'callback' => 'ash_prices_put', 'permission_callback' => 'ash_sync_can_write',
+    ));
+    foreach (array_keys(ash_schemas()) as $plural) {
+        register_rest_route($ns, '/' . $plural, array(
+            'methods' => 'GET',
+            'callback' => function () use ($plural) { return ash_g_list($plural); },
+            'permission_callback' => 'ash_sync_can_read',
+        ));
+        register_rest_route($ns, '/' . $plural, array(
+            'methods' => 'POST',
+            'callback' => function ($r) use ($plural) { return ash_g_create($plural, $r); },
+            'permission_callback' => 'ash_sync_can_write',
+        ));
+        register_rest_route($ns, '/' . $plural . '/(?P<id>[a-zA-Z0-9]+)', array(
+            array(
+                'methods' => 'PUT',
+                'callback' => function ($r) use ($plural) { return ash_g_update($plural, $r); },
+                'permission_callback' => 'ash_sync_can_write',
+            ),
+            array(
+                'methods' => 'DELETE',
+                'callback' => function ($r) use ($plural) { return ash_g_delete($plural, $r); },
+                'permission_callback' => 'ash_sync_can_write',
+            ),
+        ));
+    }
+});
