@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, TextInput, FlatList, TouchableOpacity, Modal, RefreshControl, Alert } from "react-native";
-import { faNum, KIND_LABELS } from "./theme";
+import { View, Text, TextInput, FlatList, TouchableOpacity, RefreshControl, Alert } from "react-native";
+import { faNum, KIND_LABELS, KIND_ICON } from "./theme";
 import { api, uid } from "./api";
 import { Empty, FAB, withApi, confirmDel, FieldModal, parseNum } from "./ui";
 
@@ -59,12 +59,13 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
     if (ok) setPriceModal(false);
   };
 
-  const priceRow = (label, p, unit) => (
-    <View style={styles.sumRow}>
-      <Text style={styles.font}>{label}</Text>
-      <Text style={styles.fontBold}>
-        {p && Number(p.value) ? faNum(p.value) + " " + unit + (p.auto ? " (خودکار)" : " (دستی)") : "—"}
-      </Text>
+  const priceRow = (label, icon, p, unit) => (
+    <View style={[styles.card, { flexDirection: "row-reverse", alignItems: "center", gap: 10 }]}>
+      <Text style={{ fontSize: 30 }}>{icon}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.cardTitle}>{label}</Text>
+        <Text style={styles.cardSub}>{p && Number(p.value) ? faNum(p.value) + " " + unit + (p.auto ? " (خودکار)" : " (دستی)") : "ثبت نشده"}</Text>
+      </View>
     </View>
   );
 
@@ -75,17 +76,9 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
         ListHeaderComponent={
           <View>
-            <View style={styles.sumCard}>
-              <Text style={styles.sumTitle}>قیمت روز</Text>
-              {priceRow("دلار (تومان)", prices.dollar_irt, "تومان")}
-              {priceRow("طلا ۱۸ عیار (گرم)", prices.gold_gram_18, "تومان")}
-              {priceRow("سکه تمام بهار", prices.coin_full, "تومان")}
-              <TouchableOpacity onPress={openPrices} style={[styles.btnGhost, { marginTop: 8 }]}>
-                <Text style={styles.btnGhostTxt}>ویرایش قیمت دستی (طلا / سکه / دلار)</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.sumCard}>
-              <View style={styles.sumRow}><Text style={styles.font}>ارزش کل دارایی‌ها</Text><Text style={[styles.fontBold, { color: T.success, fontSize: 17 }]}>{faNum(Math.round(total))} تومان</Text></View>
+            <View style={[styles.sumCard, { alignItems: "center" }]}>
+              <Text style={styles.sumTitle}>ارزش کل دارایی‌ها</Text>
+              <Text style={[styles.fontBold, { fontSize: 22, color: T.success }]}>{faNum(Math.round(total))} تومان</Text>
             </View>
           </View>
         }
@@ -93,41 +86,52 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
         renderItem={({ item }) => {
           const v = assetValue(item, prices);
           return (
-            <View style={styles.card}>
-              <View style={styles.cardRow}>
-                <View style={[styles.dot, { backgroundColor: T.success }]} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
-                  <Text style={styles.cardSub}>
-                    {KIND_LABELS[item.kind] || item.kind} • مقدار: {faNum(item.qty)}
-                    {item.note ? ` • ${item.note}` : ""}
-                  </Text>
-                  <Text style={[styles.cardSub, { color: T.success, fontFamily: "Vazirmatn_700Bold" }]}>ارزش: {v ? faNum(Math.round(v)) + " تومان" : "قیمت نامشخص"}</Text>
-                </View>
+            <View style={[styles.card, { flexDirection: "row-reverse", alignItems: "center", gap: 10 }]}>
+              <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: T.pastel, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontSize: 30 }}>{KIND_ICON[item.kind] || "📦"}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cardTitle}>{item.title}</Text>
+                <Text style={styles.cardSub}>{KIND_LABELS[item.kind] || ""} • {item.qty ? faNum(item.qty) : "—"}{item.note ? ` (${item.note})` : ""}</Text>
+                <Text style={[styles.cardSub, { color: T.success, fontFamily: "Vazirmatn_700Bold" }]}>قیمت تقریبی: {v ? faNum(Math.round(v)) + " تومان" : "—"}</Text>
+              </View>
+              <View>
                 <TouchableOpacity onPress={() => setModal({ ...item, qty: String(item.qty ?? ""), value_toman: item.value_toman ?? "" })} style={styles.miniBtn}><Text style={styles.miniTxt}>✏️</Text></TouchableOpacity>
                 <TouchableOpacity onPress={() => remove(item)} style={styles.miniBtn}><Text style={styles.miniTxt}>🗑️</Text></TouchableOpacity>
               </View>
             </View>
           );
         }}
+        ListFooterComponent={
+          <View style={{ marginTop: 4 }}>
+            <Text style={[styles.sumTitle, { textAlign: "right", marginBottom: 8 }]}>قیمت‌های روز بازار</Text>
+            {priceRow("قیمت سکه", "🪙", prices.coin_full, "تومان")}
+            {priceRow("قیمت طلا (گرم)", "🪙", prices.gold_gram_18, "تومان")}
+            {priceRow("قیمت دلار", "💵", prices.dollar_irt, "تومان")}
+            <TouchableOpacity onPress={openPrices} style={[styles.btnGhost, { marginTop: 4 }]}>
+              <Text style={styles.btnGhostTxt}>ویرایش قیمت دستی</Text>
+            </TouchableOpacity>
+          </View>
+        }
       />
-      <FAB styles={styles} onPress={() => setModal({ id: null, kind: "toman", title: "", qty: "", note: "", value_toman: "" })} />
+      <TouchableOpacity onPress={() => setModal({ id: null, kind: "toman", title: "", qty: "", note: "", value_toman: "" })} style={styles.fab}>
+        <Text style={styles.fabTxt}>+ افزودن دارایی</Text>
+      </TouchableOpacity>
       <FieldModal styles={styles} visible={!!modal} title={modal?.id ? "ویرایش دارایی" : "دارایی جدید"}
         onCancel={() => setModal(null)} onSave={save}>
         <Text style={styles.lbl}>نوع</Text>
         <View style={{ flexDirection: "row-reverse", gap: 6, flexWrap: "wrap" }}>
           {KINDS.map((k) => (
-            <TouchableOpacity key={k} onPress={() => setModal({ ...modal, kind: k })}
-              style={[styles.chip, modal?.kind === k && styles.chipOn]}>
+            <TouchableOpacity key={k} onPress={() => setModal({ ...modal, kind: k })} style={[styles.chip, modal?.kind === k && styles.chipOn]}>
               <Text style={[styles.chipTxt, modal?.kind === k && styles.chipTxtOn]}>{KIND_LABELS[k]}</Text>
             </TouchableOpacity>
           ))}
         </View>
         <Text style={styles.lbl}>عنوان *</Text>
-        <TextInput value={modal?.title || ""} onChangeText={(t) => setModal({ ...modal, title: t })} placeholder="مثلاً گوشواره، سکه، وام ازدواج" style={styles.input} placeholderTextColor={T.muted} />
+        <TextInput value={modal?.title || ""} onChangeText={(t) => setModal({ ...modal, title: t })} placeholder="مثلاً گوشواره، وام ازدواج" style={styles.input} placeholderTextColor={T.muted} />
         <Text style={styles.lbl}>مقدار (گرم / عدد / دلار / تومان)</Text>
         <TextInput value={String(modal?.qty ?? "")} onChangeText={(t) => setModal({ ...modal, qty: t })} keyboardType="numeric" style={styles.input} placeholderTextColor={T.muted} />
-        <Text style={styles.lbl}>ارزش دستی (تومان، اختیاری — برای «سایر» یا جایگزینی محاسبه)</Text>
+        <Text style={styles.lbl}>ارزش دستی (تومان، اختیاری)</Text>
         <TextInput value={String(modal?.value_toman ?? "")} onChangeText={(t) => setModal({ ...modal, value_toman: t })} keyboardType="numeric" style={styles.input} placeholderTextColor={T.muted} />
         <Text style={styles.lbl}>توضیح</Text>
         <TextInput value={modal?.note || ""} onChangeText={(t) => setModal({ ...modal, note: t })} style={styles.input} placeholderTextColor={T.muted} />

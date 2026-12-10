@@ -1,24 +1,44 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, TouchableOpacity, Alert, I18nManager, ActivityIndicator, ScrollView, RefreshControl } from "react-native";
+import { View, Text, TouchableOpacity, Image, Alert, I18nManager, ActivityIndicator } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as SecureStore from "expo-secure-store";
 import {
   useFonts, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold,
 } from "@expo-google-fonts/vazirmatn";
-import { COLORS, DARK, makeStyles, faNum } from "./src/theme";
+import { COLORS, DARK, makeStyles } from "./src/theme";
 import { api, getCreds, clearCreds } from "./src/api";
 import { remindersEnabled, reminderHour, rescheduleDaily, disableReminders } from "./src/notify";
 import { calcFinance, summaryText } from "./src/summary";
 import AuthScreen from "./src/AuthScreen";
-import ShopTab from "./src/ShopTab";
-import PlanTab from "./src/PlanTab";
+import HomeTab from "./src/HomeTab";
 import CalTab from "./src/CalTab";
+import ShopTab from "./src/ShopTab";
 import AssetsTab, { assetValue } from "./src/AssetsTab";
-import FinanceTab from "./src/FinanceTab";
+import MaliScreen from "./src/MaliScreen";
+import ProfileTab from "./src/ProfileTab";
 
 try { I18nManager.allowRTL(true); I18nManager.forceRTL(true); } catch {}
 
 const THEME_KEY = "ash_theme";
+const ONBOARD_KEY = "ash_onboarded";
+
+function Splash({ T, styles, onStart }) {
+  return (
+    <View style={[styles.center, { justifyContent: "center" }]}>
+      <Text style={{ fontSize: 20 }}>💗</Text>
+      <Text style={styles.splashTitle}>خانه رویاهامون</Text>
+      <Text style={styles.splashSub}>با برنامه‌ریزی،{"\n"}آینده قشنگ‌تری بسازیم ✨</Text>
+      <Image source={require("./assets/icon.png")} style={{ width: 220, height: 220, borderRadius: 40, marginTop: 18 }} />
+      <TouchableOpacity onPress={onStart} style={[styles.btnMain, { width: "80%", marginTop: 26, borderRadius: 20 }]}>
+        <Text style={styles.btnMainTxt}>شروع کن →</Text>
+      </TouchableOpacity>
+      <Text style={[styles.splashSub, { marginTop: 18 }]}>با عشق، برای زندگی بهتر 💗</Text>
+    </View>
+  );
+}
+
+const TABS = [["home", "خانه", "🏠"], ["cal", "تقویم", "📅"], ["shop", "جهیزیه", "🛍️"], ["assets", "دارایی‌ها", "💎"], ["profile", "پروفایل", "👤"]];
+const TITLES = { home: "خانه 💗", cal: "تقویم", shop: "لیست جهیزیه", assets: "دارایی‌ها", profile: "", mali: "هزینه‌ها و درآمدها" };
 
 export default function App() {
   const [fontsLoaded] = useFonts({ Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold });
@@ -26,8 +46,11 @@ export default function App() {
   const T = dark ? DARK : COLORS;
   const styles = useMemo(() => makeStyles(T), [dark]);
 
+  const [onboarded, setOnboarded] = useState(null);
   const [auth, setAuth] = useState(null);
-  const [tab, setTab] = useState("shop");
+  const [username, setUsername] = useState("");
+  const [tab, setTab] = useState("home");
+  const [mali, setMali] = useState(null); // {initialTab} or null
   const [loading, setLoading] = useState(false);
   const [offline, setOffline] = useState(false);
   const [db, setDb] = useState({ categories: [], subs: [], items: [] });
@@ -41,16 +64,18 @@ export default function App() {
 
   useEffect(() => {
     SecureStore.getItemAsync(THEME_KEY).then((v) => { if (v === "dark") setDark(true); }).catch(() => {});
+    SecureStore.getItemAsync(ONBOARD_KEY).then((v) => setOnboarded(v === "1")).catch(() => setOnboarded(false));
     (async () => {
       const c = await getCreds();
       if (!c) { setAuth(false); return; }
+      setUsername(c.username || "");
       setAuth(true);
       setRemCfg({ on: await remindersEnabled(), hour: await reminderHour() });
       reloadAll();
     })();
   }, []);
 
-  const toggleTheme = async () => {
+  const doToggleTheme = async () => {
     const v = !dark;
     setDark(v);
     await SecureStore.setItemAsync(THEME_KEY, v ? "dark" : "light").catch(() => {});
@@ -90,7 +115,12 @@ export default function App() {
   const assetsTotal = useMemo(() => assets.reduce((s, a) => s + assetValue(a, prices), 0), [assets, prices]);
   const overall = assetsTotal - finance.remain - instUnpaid - expUnpaid;
 
-  if (!fontsLoaded || auth === null) {
+  const logout = () => Alert.alert("خروج", "از حساب خارج شوی؟", [
+    { text: "انصراف", style: "cancel" },
+    { text: "خروج", style: "destructive", onPress: async () => { await disableReminders().catch(() => {}); await clearCreds(); setAuth(false); setTab("home"); setMali(null); } },
+  ]);
+
+  if (!fontsLoaded || onboarded === null || auth === null) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={T.gilasi} />
@@ -98,7 +128,10 @@ export default function App() {
       </View>
     );
   }
+  if (!onboarded) return <Splash T={T} styles={styles} onStart={async () => { await SecureStore.setItemAsync(ONBOARD_KEY, "1").catch(() => {}); setOnboarded(true); }} />;
   if (!auth) return <AuthScreen T={T} styles={styles} onDone={async () => {
+    const c = await getCreds();
+    setUsername((c && c.username) || "");
     setAuth(true);
     setRemCfg({ on: await remindersEnabled(), hour: await reminderHour() });
     reloadAll();
@@ -115,57 +148,52 @@ export default function App() {
     );
   }
 
-  const titles = { shop: "آشیانه", plan: "قسط و درآمد", cal: "تقویم", assets: "دارایی‌ها", finance: "وضعیت مالی" };
-  const tabs = [["shop", "خرید"], ["plan", "اقساط"], ["cal", "تقویم"], ["assets", "دارایی"], ["finance", "مالی"]];
-
+  const inMali = !!mali;
   return (
     <View style={styles.root}>
-      <StatusBar style={dark ? "light" : "light"} />
+      <StatusBar style="light" />
       <View style={styles.header}>
         <View style={styles.headerRow}>
-          <View style={{ width: 70 }} />
-          <Text style={styles.headerTitle}>{titles[tab]}</Text>
-          <View style={{ flexDirection: "row-reverse", gap: 6 }}>
-            <TouchableOpacity onPress={toggleTheme} style={styles.hbtn}>
-              <Text style={styles.hbtnTxt}>{dark ? "☀️" : "🌙"}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => Alert.alert("خروج", "از حساب خارج شوی؟", [
-              { text: "انصراف", style: "cancel" },
-              { text: "خروج", style: "destructive", onPress: async () => { await disableReminders().catch(() => {}); await clearCreds(); setAuth(false); } },
-            ])} style={styles.hbtn}>
-              <Text style={styles.hbtnTxt}>خروج</Text>
-            </TouchableOpacity>
-          </View>
+          {inMali ? (
+            <TouchableOpacity onPress={() => setMali(null)} style={styles.hbtn}><Text style={styles.hbtnTxt}>‹</Text></TouchableOpacity>
+          ) : tab === "home" ? (
+            <TouchableOpacity onPress={() => setTab("profile")} style={styles.hbtn}><Text style={styles.hbtnTxt}>⚙️</Text></TouchableOpacity>
+          ) : <View style={{ width: 38 }} />}
+          <Text style={styles.headerTitle}>{inMali ? TITLES.mali : TITLES[tab]}</Text>
+          {tab === "home" && !inMali ? <View style={{ width: 38 }} /> : <View style={{ width: 38 }} />}
         </View>
-        {(tab === "shop" || tab === "finance") && (
-          <View style={styles.financeStrip}>
-            <Text style={styles.financeTxt}>پرداخت‌شده: {faNum(finance.paid)} تومان</Text>
-            <Text style={styles.financeTxt}> • </Text>
-            <Text style={styles.financeTxt}>مانده/قسط: {faNum(finance.remain)} تومان</Text>
-          </View>
-        )}
       </View>
       {loading && <View style={styles.syncBar}><Text style={styles.syncTxt}>در حال همگام‌سازی...</Text></View>}
       <View style={{ flex: 1 }}>
-        {tab === "shop" && <ShopTab T={T} styles={styles} db={db} reload={reloadAll} loading={loading} />}
-        {tab === "plan" && <PlanTab T={T} styles={styles} data={{ installments, methods, incomes, expenses }} reload={reloadAll} loading={loading} />}
-        {tab === "cal" && <CalTab T={T} styles={styles} data={{ installments, incomes }} reload={reloadAll} loading={loading} />}
-        {tab === "assets" && <AssetsTab T={T} styles={styles} data={{ assets, prices }} reload={reloadAll} loading={loading} />}
-        {tab === "finance" && (
-          <FinanceTab T={T} styles={styles} db={db} finance={finance}
-            assetsTotal={assetsTotal} instUnpaid={instUnpaid} expUnpaid={expUnpaid} overall={overall}
-            remCfg={remCfg} setRemCfg={setRemCfg} reload={reloadAll} loading={loading}
-            all={{ dbState: db, inst: installments }} />
+        {inMali ? (
+          <MaliScreen T={T} styles={styles}
+            data={{ installments, methods, incomes, assets, expenses, prices }}
+            finance={finance} overall={overall} reload={reloadAll} loading={loading} initialTab={mali.initialTab} />
+        ) : tab === "home" ? (
+          <HomeTab T={T} styles={styles}
+            data={{ installments, methods, incomes, assets, expenses, prices, shop: db }}
+            reload={reloadAll} loading={loading}
+            goTab={setTab} openMali={(t) => setMali({ initialTab: t })} />
+        ) : tab === "cal" ? (
+          <CalTab T={T} styles={styles} data={{ installments, incomes, expenses }} reload={reloadAll} loading={loading} />
+        ) : tab === "shop" ? (
+          <ShopTab T={T} styles={styles} db={db} reload={reloadAll} loading={loading} />
+        ) : tab === "assets" ? (
+          <AssetsTab T={T} styles={styles} data={{ assets, prices }} reload={reloadAll} loading={loading} />
+        ) : (
+          <ProfileTab T={T} styles={styles} username={username} reloadAll={reloadAll} onLogout={logout} setDark={setDark} dark={dark} />
         )}
       </View>
-      <View style={styles.tabbar}>
-        {tabs.map(([k, l]) => (
-          <TouchableOpacity key={k} onPress={() => setTab(k)} style={styles.tabBtn}>
-            <Text style={[styles.tabTxt, tab === k && styles.tabTxtOn]}>{l}</Text>
-            {tab === k && <View style={styles.tabDot} />}
-          </TouchableOpacity>
-        ))}
-      </View>
+      {!inMali && (
+        <View style={styles.tabbar}>
+          {TABS.map(([k, l, icon]) => (
+            <TouchableOpacity key={k} onPress={() => setTab(k)} style={styles.tabBtn}>
+              <Text style={{ fontSize: 20 }}>{icon}</Text>
+              <Text style={[styles.tabTxt, tab === k && styles.tabTxtOn]}>{l}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
