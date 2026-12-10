@@ -100,6 +100,34 @@ export const api = {
   addItem: (obj) => post("items", obj),
   updateItem: (id, obj) => put("items", id, obj),
   deleteItem: (id) => del("items", id),
+  // اقساط
+  installments: () => req("GET", "/installments"),
+  addInstallment: (obj) => post("installments", obj),
+  updateInstallment: (id, obj) => put("installments", id, obj),
+  deleteInstallment: (id) => del("installments", id),
+  // روش‌های پرداخت
+  methods: () => req("GET", "/methods"),
+  addMethod: (name) => post("methods", { name }),
+  updateMethod: (id, name) => put("methods", id, { name }),
+  deleteMethod: (id) => del("methods", id),
+  // درآمدها
+  incomes: () => req("GET", "/incomes"),
+  addIncome: (obj) => post("incomes", obj),
+  updateIncome: (id, obj) => put("incomes", id, obj),
+  deleteIncome: (id) => del("incomes", id),
+  // دارایی‌ها
+  assets: () => req("GET", "/assets"),
+  addAsset: (obj) => post("assets", obj),
+  updateAsset: (id, obj) => put("assets", id, obj),
+  deleteAsset: (id) => del("assets", id),
+  // خرج‌ها
+  expenses: () => req("GET", "/expenses"),
+  addExpense: (obj) => post("expenses", obj),
+  updateExpense: (id, obj) => put("expenses", id, obj),
+  deleteExpense: (id) => del("expenses", id),
+  // قیمت‌ها
+  prices: () => req("GET", "/prices"),
+  setPrice: (key, value) => req("PUT", "/prices", { key, value }),
 };
 
 // آپلود عکس محصول / رسید به کتابخانه وردپرس؛ برمی‌گرداند: آدرس فایل
