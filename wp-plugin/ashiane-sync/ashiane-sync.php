@@ -8,7 +8,7 @@
 
 defined('ABSPATH') || exit;
 
-define('ASH_SYNC_VERSION', '1.3.0');
+define('ASH_SYNC_VERSION', '1.3.1');
 define('ASH_APP_NAME', 'ashiane-app');
 
 function ash_sync_tables() {
@@ -68,7 +68,7 @@ function ash_sync_activate() {
     dbDelta("CREATE TABLE {$t['expense']} (
         id varchar(32) NOT NULL, title varchar(300) NOT NULL,
         amount bigint(20) NOT NULL DEFAULT 0, paid_amount bigint(20) NOT NULL DEFAULT 0,
-        group_name varchar(200) NOT NULL DEFAULT '', note text NULL,
+        group_name varchar(200) NOT NULL DEFAULT '', note text NULL, exp_date date NULL,
         PRIMARY KEY (id)) $charset;");
     dbDelta("CREATE TABLE {$t['price']} (
         pkey varchar(40) NOT NULL, pvalue double NOT NULL DEFAULT 0, updated bigint(20) NOT NULL DEFAULT 0,
@@ -338,12 +338,14 @@ function ash_schemas() {
         'assets' => array('t' => 'asset', 'req' => array('title'),
             'f' => array('kind' => 'kind', 'title' => 'text', 'qty' => 'num', 'note' => 'text', 'value_toman' => 'int?')),
         'expenses' => array('t' => 'expense', 'req' => array('title'),
-            'f' => array('title' => 'text', 'amount' => 'int', 'paid_amount' => 'int', 'group_name' => 'text', 'note' => 'text')),
+            'f' => array('title' => 'text', 'amount' => 'int', 'paid_amount' => 'int', 'group_name' => 'text', 'date' => 'date?', 'note' => 'text')),
     );
 }
 
-function ash_g_col($api) {
-    return $api === 'repeat' ? 'repeat_mode' : $api;
+function ash_g_col($plural, $api) {
+    if ($api === 'repeat') return 'repeat_mode';
+    if ($plural === 'expenses' && $api === 'date') return 'exp_date';
+    return $api;
 }
 
 function ash_g_validate($plural, $r, $is_create) {
@@ -361,7 +363,7 @@ function ash_g_validate($plural, $r, $is_create) {
             continue;
         }
         $v = $r->get_param($api);
-        $col = ash_g_col($api);
+        $col = ash_g_col($plural, $api);
         if ($type === 'text') { $f[$col] = sanitize_text_field($v); }
         elseif ($type === 'int') { $f[$col] = max(0, intval($v)); }
         elseif ($type === 'int?') { $f[$col] = ($v === '' || $v === null) ? null : max(0, intval($v)); }
@@ -399,6 +401,7 @@ function ash_g_validate($plural, $r, $is_create) {
 
 function ash_g_map_row($row) {
     if (isset($row['repeat_mode'])) { $row['repeat'] = $row['repeat_mode']; unset($row['repeat_mode']); }
+    if (array_key_exists('exp_date', $row)) { $row['date'] = $row['exp_date']; unset($row['exp_date']); }
     return $row;
 }
 
