@@ -7,8 +7,8 @@ import {
 } from "@expo-google-fonts/vazirmatn";
 import { COLORS, DARK, makeStyles } from "./src/theme";
 import { api, getCreds, clearCreds } from "./src/api";
-import { remindersEnabled, reminderHour, rescheduleDaily, disableReminders } from "./src/notify";
-import { calcFinance, summaryText } from "./src/summary";
+import { getRemCfg, rescheduleAll, disableReminders } from "./src/notify";
+import { calcFinance } from "./src/summary";
 import AuthScreen from "./src/AuthScreen";
 import HomeTab from "./src/HomeTab";
 import CalTab from "./src/CalTab";
@@ -16,6 +16,7 @@ import ShopTab from "./src/ShopTab";
 import AssetsTab, { assetValue } from "./src/AssetsTab";
 import MaliScreen from "./src/MaliScreen";
 import ProfileTab from "./src/ProfileTab";
+import { RemModal } from "./src/HomeTab";
 
 try { I18nManager.allowRTL(true); I18nManager.forceRTL(true); } catch {}
 
@@ -60,7 +61,8 @@ export default function App() {
   const [assets, setAssets] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [prices, setPrices] = useState({});
-  const [remCfg, setRemCfg] = useState({ on: false, hour: 21 });
+  const [remCfg, setRemCfg] = useState({ on: false, hour: 21, days: 2 });
+  const [remOpen, setRemOpen] = useState(false);
 
   useEffect(() => {
     SecureStore.getItemAsync(THEME_KEY).then((v) => { if (v === "dark") setDark(true); }).catch(() => {});
@@ -70,7 +72,8 @@ export default function App() {
       if (!c) { setAuth(false); return; }
       setUsername(c.username || "");
       setAuth(true);
-      setRemCfg({ on: await remindersEnabled(), hour: await reminderHour() });
+      const rc = await getRemCfg();
+      setRemCfg(rc);
       reloadAll();
     })();
   }, []);
@@ -96,8 +99,10 @@ export default function App() {
       setAssets(ass || []);
       setExpenses(exp || []);
       setPrices(pr || {});
-      if (await remindersEnabled()) {
-        await rescheduleDaily(await reminderHour(), summaryText(shop, ins || [])).catch(() => {});
+      const cfg = await getRemCfg();
+      setRemCfg(cfg);
+      if (cfg.on) {
+        await rescheduleAll({ installments: ins || [], incomes: inc || [], expenses: exp || [] }, cfg).catch(() => {});
       }
     } catch (e) {
       if (e.message === "AUTH" || e.message === "NO_AUTH") { setAuth(false); }
@@ -133,7 +138,7 @@ export default function App() {
     const c = await getCreds();
     setUsername((c && c.username) || "");
     setAuth(true);
-    setRemCfg({ on: await remindersEnabled(), hour: await reminderHour() });
+    setRemCfg(await getRemCfg());
     reloadAll();
   }} />;
   if (offline && db.categories.length === 0) {
@@ -151,16 +156,18 @@ export default function App() {
   const inMali = !!mali;
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style={dark ? "light" : "dark"} />
       <View style={styles.header}>
         <View style={styles.headerRow}>
           {inMali ? (
-            <TouchableOpacity onPress={() => setMali(null)} style={styles.hbtn}><Text style={styles.hbtnTxt}>‹</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setMali(null)} style={styles.hbtn}><Text style={styles.hbtnTxt}>›</Text></TouchableOpacity>
           ) : tab === "home" ? (
             <TouchableOpacity onPress={() => setTab("profile")} style={styles.hbtn}><Text style={styles.hbtnTxt}>⚙️</Text></TouchableOpacity>
           ) : <View style={{ width: 38 }} />}
           <Text style={styles.headerTitle}>{inMali ? TITLES.mali : TITLES[tab]}</Text>
-          {tab === "home" && !inMali ? <View style={{ width: 38 }} /> : <View style={{ width: 38 }} />}
+          {tab === "home" && !inMali ? (
+            <TouchableOpacity onPress={() => setRemOpen(true)} style={styles.hbtn}><Text style={styles.hbtnTxt}>🔔</Text></TouchableOpacity>
+          ) : <View style={{ width: 38 }} />}
         </View>
       </View>
       {loading && <View style={styles.syncBar}><Text style={styles.syncTxt}>در حال همگام‌سازی...</Text></View>}
@@ -181,9 +188,13 @@ export default function App() {
         ) : tab === "assets" ? (
           <AssetsTab T={T} styles={styles} data={{ assets, prices }} reload={reloadAll} loading={loading} />
         ) : (
-          <ProfileTab T={T} styles={styles} username={username} reloadAll={reloadAll} onLogout={logout} setDark={setDark} dark={dark} />
+          <ProfileTab T={T} styles={styles} username={username}
+            allData={{ installments, incomes, expenses }} reloadAll={reloadAll}
+            onLogout={logout} setDark={setDark} dark={dark} />
         )}
       </View>
+      <RemModal T={T} styles={styles} visible={remOpen} onClose={() => setRemOpen(false)}
+        data={{ installments, incomes, expenses }} reload={reloadAll} />
       {!inMali && (
         <View style={styles.tabbar}>
           {TABS.map(([k, l, icon]) => (

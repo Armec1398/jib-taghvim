@@ -3,11 +3,18 @@ import { View, Text, TextInput, FlatList, TouchableOpacity, Modal, Alert, Image,
 import * as ImagePicker from "expo-image-picker";
 import { PRIORITY, STATUS, PAY_METHOD, faNum, parsePrice } from "./theme";
 import { api, uploadMedia, uid } from "./api";
-import { Empty, FAB, withApi, confirmDel, FieldModal } from "./ui";
+import { Empty, FAB, withApi, confirmDel, FieldModal, NumInput } from "./ui";
 
 export default function ShopTab({ T, styles, db, reload, loading }) {
   const [stack, setStack] = useState({ name: "grid" });
   const [search, setSearch] = useState("");
+  const [catModal, setCatModal] = useState(null);
+  const saveCat = async () => {
+    const name = (catModal.name || "").trim();
+    if (!name) return Alert.alert("خطا", "نام دسته را وارد کن.");
+    const ok = await withApi(() => api.addCategory(name), reload);
+    if (ok) setCatModal(null);
+  };
 
   if (stack.name === "subs") return <SubList T={T} styles={styles} db={db} catId={stack.catId} go={(s) => setStack(s)} back={() => setStack({ name: "grid" })} reload={reload} loading={loading} />;
   if (stack.name === "items") return <ItemList T={T} styles={styles} db={db} subId={stack.subId} subName={stack.subName} back={() => setStack({ name: "subs", catId: stack.catId })} reload={reload} loading={loading} addNew={() => setStack({ name: "add", subId: stack.subId, subName: stack.subName, catId: stack.catId, item: null })} edit={(item) => setStack({ name: "add", subId: stack.subId, subName: stack.subName, catId: stack.catId, item })} />;
@@ -20,9 +27,9 @@ export default function ShopTab({ T, styles, db, reload, loading }) {
         <TextInput value={search} onChangeText={setSearch} placeholder="جستجو در لیست..." placeholderTextColor={T.muted} style={styles.search} />
       </View>
       <FlatList data={cats} keyExtractor={(x) => x.id} numColumns={2} columnWrapperStyle={{ gap: 10 }}
-        contentContainerStyle={{ padding: 14, paddingBottom: 90, gap: 10 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 170, gap: 10 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
-        ListEmptyComponent={<Empty styles={styles} text="دسته‌ای نیست. از مالی؟ نه — با + بساز." />}
+        ListEmptyComponent={<Empty styles={styles} text="دسته‌ای نیست. با دکمه زیر بساز." />}
         renderItem={({ item }) => {
           const subIds = db.subs.filter((s) => s.categoryId === item.id).map((s) => s.id);
           const items = db.items.filter((i) => subIds.includes(i.subId));
@@ -39,6 +46,15 @@ export default function ShopTab({ T, styles, db, reload, loading }) {
           );
         }}
       />
+      <TouchableOpacity onPress={() => setCatModal({ name: "" })} style={[styles.fab, { bottom: 150 }]}>
+        <Text style={styles.fabTxt}>+ افزودن دسته جدید</Text>
+      </TouchableOpacity>
+      <FieldModal styles={styles} visible={!!catModal} title="دسته جدید"
+        onCancel={() => setCatModal(null)} onSave={saveCat}>
+        <Text style={styles.lbl}>نام دسته *</Text>
+        <TextInput value={catModal?.name || ""} onChangeText={(t) => setCatModal({ ...catModal, name: t })}
+          placeholder="مثلاً آشپزخانه" style={styles.input} placeholderTextColor={T.muted} />
+      </FieldModal>
     </View>
   );
 }
@@ -131,7 +147,7 @@ function ItemList({ T, styles, db, subId, subName, back, reload, loading, addNew
               {item.photo ? <Image source={{ uri: item.photo }} style={styles.thumb} /> : <View style={[styles.thumb, styles.thumbEmpty]}><Text style={{ fontSize: 24 }}>🍲</Text></View>}
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle}>{item.name}</Text>
-                <View style={{ flexDirection: "row-reverse", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+                <View style={{ flexDirection: "row", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                   <View style={[styles.badge, { backgroundColor: p.bg }]}><Text style={[styles.badgeTxt, { color: p.color }]}>{p.label}</Text></View>
                   <TouchableOpacity onPress={() => toggle(item)} style={[styles.badge, { backgroundColor: s.bg }]}>
                     <Text style={[styles.badgeTxt, { color: s.color }]}>{s.label} ↻</Text>
@@ -218,7 +234,7 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
         <Text style={styles.lbl}>نام کالا *</Text>
         <TextInput value={f.name} onChangeText={(t) => set("name", t)} placeholder="مثلاً سرویس قابلمه" style={styles.input} placeholderTextColor={T.muted} />
         <Text style={styles.lbl}>اولویت</Text>
-        <View style={{ flexDirection: "row-reverse", gap: 6 }}>
+        <View style={{ flexDirection: "row", gap: 6 }}>
           {Object.values(PRIORITY).map((o) => (
             <TouchableOpacity key={o.key} onPress={() => set("priority", o.key)}
               style={[styles.chip, f.priority === o.key && { backgroundColor: T.gilasi, borderColor: T.gilasi }]}>
@@ -227,7 +243,7 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
           ))}
         </View>
         <Text style={styles.lbl}>وضعیت</Text>
-        <View style={{ flexDirection: "row-reverse", gap: 6, flexWrap: "wrap" }}>
+        <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
           {[["bought", "خرید شده"], ["buying", "در حال خرید"], ["not_bought", "خرید نشده"]].map(([k, l]) => (
             <TouchableOpacity key={k} onPress={() => set("status", k)}
               style={[styles.chip, f.status === k && styles.chipOn]}>
@@ -238,11 +254,11 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
         <Text style={styles.lbl}>فروشگاه</Text>
         <TextInput value={f.store} onChangeText={(t) => set("store", t)} placeholder="دیجی‌کالا" style={styles.input} placeholderTextColor={T.muted} />
         <Text style={styles.lbl}>قیمت (تومان)</Text>
-        <TextInput value={String(f.price ?? "")} onChangeText={(t) => set("price", t)} keyboardType="numeric" placeholder="۳٬۰۰۰٬۰۰۰" style={styles.input} placeholderTextColor={T.muted} />
+        <NumInput styles={styles} T={T} value={f.price} onChange={(t) => set("price", t)} placeholder="۳٬۰۰۰٬۰۰۰" />
         <Text style={styles.lbl}>مبلغ پرداخت‌شده</Text>
-        <TextInput value={String(f.paidAmount ?? "")} onChangeText={(t) => set("paidAmount", t)} keyboardType="numeric" style={styles.input} placeholderTextColor={T.muted} />
+        <NumInput styles={styles} T={T} value={f.paidAmount} onChange={(t) => set("paidAmount", t)} placeholder="۰" />
         <Text style={styles.lbl}>نحوه خرید</Text>
-        <View style={{ flexDirection: "row-reverse", gap: 6, flexWrap: "wrap" }}>
+        <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
           {Object.values(PAY_METHOD).map((o) => (
             <TouchableOpacity key={o.key} onPress={() => set("payMethod", o.key)}
               style={[styles.chip, f.payMethod === o.key && styles.chipOn]}>
@@ -251,7 +267,7 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
           ))}
         </View>
         <Text style={styles.lbl}>بارگذاری رسید خرید (اختیاری) {uploading ? "(در حال آپلود...)" : ""}</Text>
-        <View style={{ flexDirection: "row-reverse", gap: 8, alignItems: "center" }}>
+        <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
           {f.receipt ? <Image source={{ uri: f.receipt }} style={{ width: 64, height: 64, borderRadius: 12 }} /> : null}
           <TouchableOpacity style={[styles.btnGhost, uploading && { opacity: 0.5 }]} disabled={uploading} onPress={() => pickAndUpload((url) => set("receipt", url))}>
             <Text style={styles.btnGhostTxt}>📷 {f.receipt ? "تعویض رسید" : "انتخاب رسید"}</Text>

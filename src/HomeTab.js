@@ -1,21 +1,104 @@
-import React, { useMemo, useState } from "react";
-import { View, Text, TouchableOpacity, ScrollView, RefreshControl, Modal, TextInput, Switch, Alert } from "react-native";
-import { faNum, JMONTHS } from "./theme";
+import React, { useMemo, useRef, useState, useEffect } from "react";
+import { View, Text, TouchableOpacity, ScrollView, RefreshControl, Switch, Alert } from "react-native";
+import { faNum, faMonthYear } from "./theme";
 import { toJalaali } from "jalaali-js";
-import { todayJalali, jalaliMonthLengthJy, expandIncomes, faJMonth } from "./jdate";
-import { rescheduleDaily, disableReminders, requestReminderPermission, remindersEnabled, reminderHour } from "./notify";
-import { summaryText } from "./summary";
+import { todayJalali, gregToJalali, jalaliToGreg, addDaysGreg, expandIncomes } from "./jdate";
 import { assetValue } from "./AssetsTab";
+import { getRemCfg, rescheduleAll, requestReminderPermission } from "./notify";
+import { ModalShell, NumInput } from "./ui";
 
-export default function HomeTab({ T, styles, data, reload, loading, goTab, openMali, onOpenSettings }) {
-  const [remModal, setRemModal] = useState(false);
-  const [remOn, setRemOn] = useState(false);
-  const [remHour, setRemHour] = useState("21");
+const WD_S = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
+const CELL = 48;
+
+function wdOf(g) {
+  return WD_S[(new Date(g + "T00:00:00").getDay() + 1) % 7];
+}
+
+export function RemModal({ T, styles, visible, onClose, data, reload }) {
+  const [on, setOn] = useState(false);
+  const [days, setDays] = useState("2");
+  const [hour, setHour] = useState("21");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (visible) getRemCfg().then((c) => { setOn(c.on); setDays(String(c.days)); setHour(String(c.hour)); });
+  }, [visible]);
+  const save = async () => {
+    if (on) {
+      const ok = await requestReminderPermission();
+      if (!ok) { Alert.alert("خطا", "اجازه نوتیفیکیشن داده نشد."); return; }
+    }
+    setBusy(true);
+    const d = Math.max(0, Math.min(30, parseInt(days, 10) || 0));
+    const h = Math.min(23, Math.max(0, parseInt(hour, 10) || 21));
+    const r = await rescheduleAll(data, { on, days: d, hour: h }).catch(() => null);
+    setBusy(false);
+    if (r) {
+      Alert.alert("انجام شد", on ? `${faNum(r.scheduled)} یادآور فعال شد.` : "یادآورها خاموش شد.");
+      reload();
+    } else Alert.alert("خطا", "ذخیره نشد.");
+    onClose();
+  };
+  return (
+    <ModalShell styles={styles} visible={visible} onClose={onClose}>
+      <Text style={styles.modalTitle}>یادآوری‌ها</Text>
+      <View style={styles.sumRow}>
+        <Text style={styles.font}>یادآوری قسط / درآمد / خرج</Text>
+        <Switch value={on} onValueChange={setOn} trackColor={{ true: T.gilasi }} />
+      </View>
+      <Text style={styles.lbl}>چند روز زودتر خبر بده؟</Text>
+      <NumInput styles={styles} T={T} value={days} onChange={setDays} placeholder="۲" />
+      <Text style={styles.lbl}>ساعت (۰ تا ۲۳)</Text>
+      <NumInput styles={styles} T={T} value={hour} onChange={setHour} placeholder="۲۱" />
+      <View style={styles.modalRow}>
+        <TouchableOpacity onPress={onClose} style={styles.btnGhost}><Text style={styles.btnGhostTxt}>انصراف</Text></TouchableOpacity>
+        <TouchableOpacity onPress={save} disabled={busy} style={[styles.btnMain, busy && { opacity: 0.6 }]}><Text style={styles.btnMainTxt}>ذخیره</Text></TouchableOpacity>
+      </View>
+    </ModalShell>
+  );
+}
+
+export default function HomeTab({ T, styles, data, reload, loading, goTab, openMali }) {
   const today = useMemo(() => todayJalali(), []);
+  const todayG = useMemo(() => jalaliToGreg(today.jy, today.jm, today.jd), [today]);
+  const [anchorOff, setAnchorOff] = useState(0);
+  const [sel, setSel] = useState(todayG);
+  const scrollRef = useRef(null);
+
+  // قدیمی‌ترین اول (راست‌چین: قدیمی سمت راست)
+  const days = useMemo(() => {
+    const arr = [];
+    for (let i = 30; i >= -30; i--) arr.push(addDaysGreg(todayG, anchorOff - i));
+    return arr;
+  }, [todayG, anchorOff]);
+
+  useEffect(() => {
+    const t = setTimeout(() => scrollRef.current?.scrollTo({ x: 27 * CELL, animated: false }), 120);
+    return () => clearTimeout(t);
+  }, [anchorOff]);
+
+  const evMap = useMemo(() => {
+    const m = {};
+    const put = (g, k) => { m[g] = m[g] || { inst: 0, inc: 0, exp: 0, paid: 0 }; m[g][k]++; };
+    for (const it of data.installments || []) {
+      if (!it.due_date) continue;
+      put(it.due_date, "inst");
+      if (it.status === "paid") put(it.due_date, "paid");
+    }
+    const seen = new Set();
+    for (let k = -3; k <= 3; k++) {
+      const g = addDaysGreg(todayG, k * 30);
+      const [y, mo] = g.split("-").map(Number);
+      const jj = toJalaali(new Date(y, mo - 1, 1));
+      for (const { date } of expandIncomes(data.incomes, jj.jy, jj.jm)) {
+        if (!seen.has(date)) { seen.add(date); put(date, "inc"); }
+      }
+    }
+    for (const it of data.expenses || []) if (it.date) put(it.date, "exp");
+    return m;
+  }, [data, todayG]);
 
   const m = useMemo(() => {
     const jy = today.jy, jm = today.jm;
-    const dim = jalaliMonthLengthJy(jy, jm);
     const inMonth = (g) => {
       if (!g) return false;
       const [y, mo, d] = g.split("-").map(Number);
@@ -38,33 +121,27 @@ export default function HomeTab({ T, styles, data, reload, loading, goTab, openM
     return (data.assets || []).reduce((s, a) => s + assetValue(a, prices), 0);
   }, [data.assets, data.prices]);
 
-  const openRem = async () => {
-    setRemOn(await remindersEnabled());
-    setRemHour(String(await reminderHour()));
-    setRemModal(true);
-  };
-  const toggleRem = async (v) => {
-    if (v) {
-      const ok = await requestReminderPermission();
-      if (!ok) { Alert.alert("خطا", "اجازه نوتیفیکیشن داده نشد."); return; }
-      const h = Math.min(23, Math.max(0, parseInt(remHour, 10) || 21));
-      const st = { categories: data.shop?.categories || [], subs: data.shop?.subs || [], items: data.shop?.items || [] };
-      await rescheduleDaily(h, summaryText(st, data.installments || [])).catch(() => {});
-      setRemModal(false);
-    } else {
-      await disableReminders();
-      setRemModal(false);
-    }
-  };
+  const selJ = (() => { try { return gregToJalali(sel); } catch { return today; } })();
 
   const cards = [
-    { k: "assets", icon: "💎", label: "دارایی‌ها", val: faNum(Math.round(assetsTotal)) + " میلیون", sub: "تومان", onPress: () => goTab("assets") },
+    { k: "assets", icon: "💎", label: "دارایی‌ها", val: faNum(Math.round(assetsTotal / 1000000)) + " میلیون", sub: "تومان", onPress: () => goTab("assets") },
     { k: "inst", icon: "🧾", label: "اقساط باقی‌مانده", val: faNum(Math.round(m.instUnpaid / 1000000)) + " میلیون", sub: "تومان", onPress: () => openMali("inst") },
     { k: "exp", icon: "🛍️", label: "هزینه‌های ماه", val: faNum(Math.round(m.expMonth / 1000000)) + " میلیون", sub: "تومان", onPress: () => openMali("exp") },
     { k: "inc", icon: "💰", label: "درآمد ماهانه", val: faNum(Math.round(m.income / 1000000)) + " میلیون", sub: "تومان", onPress: () => openMali("inc") },
   ];
 
-  const dimMini = jalaliMonthLengthJy(today.jy, today.jm);
+  const dotFor = (g) => {
+    const e = evMap[g];
+    if (!e) return <View style={[styles.calDot, { backgroundColor: T.border }]} />;
+    return (
+      <View style={styles.calDots}>
+        {(e.inst - e.paid) > 0 && <View style={[styles.calDot, { backgroundColor: "#C0392B" }]} />}
+        {e.inst > 0 && (e.inst - e.paid) === 0 && <View style={[styles.calDot, { backgroundColor: T.success }]} />}
+        {e.inc > 0 && <View style={[styles.calDot, { backgroundColor: "#2E86C1" }]} />}
+        {e.exp > 0 && <View style={[styles.calDot, { backgroundColor: T.warning }]} />}
+      </View>
+    );
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -87,41 +164,40 @@ export default function HomeTab({ T, styles, data, reload, loading, goTab, openM
           ))}
         </View>
 
-        <TouchableOpacity onPress={() => goTab("cal")} style={styles.sumCard}>
-          <Text style={styles.sumTitle}>تقویم مالی — {faJMonth(today.jm)} {faNum(today.jy)}</Text>
-          <View style={{ flexDirection: "row-reverse", flexWrap: "wrap" }}>
-            {["ش", "ی", "د", "س", "چ", "پ", "ج"].map((w) => (
-              <Text key={w} style={[styles.calNumHead, { width: "14.28%", textAlign: "center" }]}>{w}</Text>
-            ))}
-            {Array.from({ length: dimMini }, (_, i) => i + 1).map((d) => (
-              <Text key={d} style={[styles.calNum, { width: "14.28%", textAlign: "center", paddingVertical: 2, fontFamily: d === today.jd ? "Vazirmatn_700Bold" : "Vazirmatn_400Regular", color: d === today.jd ? T.gilasi : T.text }]}>{faNum(d)}</Text>
-            ))}
+        <View style={styles.sumCard}>
+          <Text style={styles.sumTitle}>تقویم مالی</Text>
+          <View style={[styles.monthBox, { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 14 }]}>
+            <TouchableOpacity onPress={() => setAnchorOff((v) => v + 30)}>
+              <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text>
+            </TouchableOpacity>
+            <Text style={[styles.cardTitle, { fontSize: 15 }]}>{faMonthYear(selJ.jy, selJ.jm)}</Text>
+            <TouchableOpacity onPress={() => setAnchorOff((v) => v - 30)}>
+              <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>›</Text>
+            </TouchableOpacity>
           </View>
-        </TouchableOpacity>
+          <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false} key={"w" + anchorOff}
+            contentContainerStyle={{ flexDirection: "row", paddingVertical: 8 }}>
+            {days.map((g) => {
+              const j = gregToJalali(g);
+              const isSel = g === sel;
+              const isToday = g === todayG;
+              return (
+                <TouchableOpacity key={g} onPress={() => setSel(g)} style={[styles.dayCell, { width: CELL }, isSel && styles.dayCellSel, isToday && !isSel && styles.calCellToday]}>
+                  <Text style={styles.calNumHead}>{wdOf(g)}</Text>
+                  <Text style={[styles.calNum, { fontSize: 15 }, isSel && styles.calCellSelTxt, isToday && !isSel && { color: T.gilasi, fontFamily: "Vazirmatn_700Bold" }]}>{faNum(j.jd)}</Text>
+                  {dotFor(g)}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+          <View style={styles.legendRow}>
+            <Text style={styles.font}>🔴 قسط</Text>
+            <Text style={styles.font}>🔵 درآمد</Text>
+            <Text style={styles.font}>🟠 خرج</Text>
+            <Text style={styles.font}>⚪️ بدون رویداد</Text>
+          </View>
+        </View>
       </ScrollView>
-
-      <Modal visible={remModal} transparent animationType="slide">
-        <View style={styles.modalBg}><View style={styles.modal}>
-          <Text style={styles.modalTitle}>یادآور روزانه</Text>
-          <View style={styles.sumRow}>
-            <Text style={styles.font}>یادآوری مانده و قسط‌های امروز</Text>
-            <Switch value={remOn} onValueChange={toggleRem} trackColor={{ true: T.gilasi }} />
-          </View>
-          <Text style={styles.lbl}>ساعت (۰ تا ۲۳)</Text>
-          <TextInput value={remHour} onChangeText={setRemHour} keyboardType="numeric" style={[styles.input, { width: 80, textAlign: "center" }]} />
-          <TouchableOpacity onPress={() => setRemModal(false)} style={[styles.btnGhost, { marginTop: 14 }]}>
-            <Text style={styles.btnGhostTxt}>بستن</Text>
-          </TouchableOpacity>
-        </View></View>
-      </Modal>
     </View>
-  );
-}
-
-export function HomeHeaderBell({ T, styles, onPress }) {
-  return (
-    <TouchableOpacity onPress={onPress} style={styles.hbtn}>
-      <Text style={styles.hbtnTxt}>🔔</Text>
-    </TouchableOpacity>
   );
 }

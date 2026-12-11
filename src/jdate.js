@@ -40,6 +40,26 @@ export function monthStartOffset(jy, jm) {
   return (dow + 1) % 7;
 }
 
+export function addDaysGreg(greg, n) {
+  const [y, m, d] = greg.split("-").map(Number);
+  const dt = new Date(y, m - 1, d + n);
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+}
+
+export function diffDaysGreg(a, b) {
+  return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000);
+}
+
+// نقشه روز -> رویدادها برای بازه دلخواه (اقساط، درآمد، خرج)
+export function eventsByDate(installments, incomes, expenses, jy, jm) {
+  const m = {};
+  const put = (g, k, it) => { m[g] = m[g] || { inst: [], inc: [], exp: [] }; m[g][k].push(it); };
+  for (const it of installments || []) if (it.due_date) put(it.due_date, "inst", it);
+  for (const { date, item } of expandIncomes(incomes, jy, jm)) put(date, "inc", item);
+  for (const it of expenses || []) if (it.date) put(it.date, "exp", it);
+  return m;
+}
+
 export function faJMonth(jm) {
   return JMONTHS[jm - 1] || "";
 }

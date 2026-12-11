@@ -53,13 +53,13 @@ export default function CalTab({ T, styles, data, reload, loading }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 90 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
-      <View style={[styles.card, { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" }]}>
-        <TouchableOpacity onPress={() => { const n = jm === 12 ? [jy + 1, 1] : [jy, jm + 1]; setJy(n[0]); setJm(n[1]); }}>
-          <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text>
-        </TouchableOpacity>
-        <Text style={[styles.cardTitle, { fontSize: 18 }]}>{faJMonth(jm)} {faNum(jy)}</Text>
+      <View style={[styles.card, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}>
         <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }}>
           <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>›</Text>
+        </TouchableOpacity>
+        <Text style={[styles.cardTitle, { fontSize: 18 }]}>{faJMonth(jm)} {faNum(jy)}</Text>
+        <TouchableOpacity onPress={() => { const n = jm === 12 ? [jy + 1, 1] : [jy, jm + 1]; setJy(n[0]); setJm(n[1]); }}>
+          <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text>
         </TouchableOpacity>
       </View>
 
@@ -95,7 +95,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
         })}
       </View>
 
-      <View style={{ flexDirection: "row-reverse", gap: 12, marginTop: 10, paddingHorizontal: 4, flexWrap: "wrap" }}>
+      <View style={{ flexDirection: "row", gap: 12, marginTop: 10, paddingHorizontal: 4, flexWrap: "wrap" }}>
         <Text style={styles.font}>🔴 قسط</Text>
         <Text style={styles.font}>🟢 درآمد</Text>
         <Text style={styles.font}>🟠 خرج</Text>

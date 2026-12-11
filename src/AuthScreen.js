@@ -40,7 +40,7 @@ export default function AuthScreen({ T, styles, onDone }) {
     <View style={styles.center}>
       <Text style={[styles.font, { fontSize: 22, fontFamily: "Vazirmatn_700Bold", color: T.gilasi }]}>آشیانه</Text>
       <Text style={[styles.font, { marginTop: 6 }]}>لیست خرید و مدیریت مالی خانواده</Text>
-      <View style={{ flexDirection: "row-reverse", gap: 6, marginTop: 16 }}>
+      <View style={{ flexDirection: "row", gap: 6, marginTop: 16 }}>
         {[["login", "ورود"], ["register", "ثبت‌نام"], ["forgot", "فراموشی رمز"]].map(([k, l]) => (
           <TouchableOpacity key={k} onPress={() => setMode(k)} style={[styles.chip, mode === k && styles.chipOn]}>
             <Text style={[styles.chipTxt, mode === k && styles.chipTxtOn]}>{l}</Text>

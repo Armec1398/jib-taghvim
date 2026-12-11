@@ -13,7 +13,7 @@ export const COLORS = {
   cardPink: "#F9DEE6",
   text: "#4A1E2E",
   muted: "#B9838F",
-  border: "#F3D3DC",
+  border: "#F3D3DD",
   gold: "#C9A24B",
   success: "#2E9E6B",
   warning: "#D98E04",
@@ -26,7 +26,7 @@ export const DARK = {
   shiri: "#191116",
   pastel: "#3A2530",
   rose: "#B76E85",
-  gilasi: "#E0608A",
+  gilasi: "#E0607F",
   zershki: "#2A1219",
   white: "#241A20",
   card: "#241A20",
@@ -62,15 +62,27 @@ export const PAY_METHOD = {
 };
 
 export const KIND_LABELS = {
-  gold: "طلا (گرم)",
-  coin: "سکه تمام",
+  gold: "طلا",
+  coin: "سکه",
   dollar: "دلار",
-  toman: "تومان نقد",
-  loan: "وام / تسهیلات",
+  toman: "تومان",
+  loan: "وام",
   other: "سایر",
 };
 
-export const KIND_ICON = { gold: "💍", coin: "🪙", dollar: "💵", toman: "💵", loan: "🏛️", other: "📦" };
+// واحدهای هر نوع دارایی (ضریب تبدیل به واحد پایه برای ارزش‌گذاری)
+export const KIND_UNITS = {
+  gold: [{ v: "gram", l: "گرم", k: 1 }, { v: "mesghal", l: "مثقال", k: 4.608 }, { v: "soot", l: "سوت", k: 0.001 }],
+  coin: [{ v: "coin", l: "عدد", k: 1 }],
+  dollar: [{ v: "usd", l: "دلار", k: 1 }, { v: "usdt", l: "تتر", k: 1 }],
+  toman: [{ v: "toman", l: "تومان", k: 1 }],
+  loan: [{ v: "toman", l: "تومان", k: 1 }],
+  other: [{ v: "item", l: "عدد", k: 1 }],
+};
+export const unitLabel = (kind, unit) => (KIND_UNITS[kind] || []).find((u) => u.v === unit)?.l || unit || "";
+export const unitFactor = (kind, unit) => (KIND_UNITS[kind] || []).find((u) => u.v === unit)?.k ?? 1;
+
+export const KIND_ICON = { gold: "📿", coin: "🪙", dollar: "💵", toman: "💵", loan: "🏛️", other: "📦" };
 
 export const JMONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
 
@@ -97,6 +109,8 @@ export const faDate = (greg) => {
   }
 };
 
+export const faMonthYear = (jy, jm) => `${JMONTHS[jm - 1]} ${faNum(jy)}`;
+
 export const makeStyles = (C) => StyleSheet.create({
   root: { flex: 1, backgroundColor: C.shiri },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: C.shiri },
@@ -105,27 +119,27 @@ export const makeStyles = (C) => StyleSheet.create({
   syncBar: { backgroundColor: C.pastel, paddingVertical: 4, alignItems: "center" },
   syncTxt: { fontFamily: "Vazirmatn_500Medium", fontSize: 11, color: C.zershki },
   header: { backgroundColor: C.shiri, paddingTop: 50, paddingBottom: 8, paddingHorizontal: 16 },
-  headerRow: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   headerTitle: { fontFamily: "Vazirmatn_700Bold", color: C.text, fontSize: 19 },
   hbtn: { backgroundColor: C.card, borderWidth: 1, borderColor: C.border, width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   hbtnTxt: { color: C.text, fontFamily: "Vazirmatn_500Medium", fontSize: 16 },
   search: { backgroundColor: C.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginTop: 12, fontFamily: "Vazirmatn_400Regular", textAlign: "right", color: C.text, borderWidth: 1, borderColor: C.border },
-  financeStrip: { flexDirection: "row-reverse", marginTop: 8 },
+  financeStrip: { flexDirection: "row", marginTop: 8 },
   financeTxt: { color: C.muted, fontFamily: "Vazirmatn_500Medium", fontSize: 12 },
   card: { backgroundColor: C.card, borderRadius: 20, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: C.border },
-  cardRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
+  cardRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   cardTitle: { fontFamily: "Vazirmatn_700Bold", color: C.text, fontSize: 16, textAlign: "right" },
   cardSub: { fontFamily: "Vazirmatn_400Regular", color: C.muted, fontSize: 12, textAlign: "right", marginTop: 2 },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: C.gilasi },
   arrow: { color: C.muted, fontSize: 22 },
   miniBtn: { padding: 6 },
   miniTxt: { fontSize: 16 },
-  itemCard: { backgroundColor: C.card, borderRadius: 20, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: C.border, flexDirection: "row-reverse", gap: 10, alignItems: "center" },
+  itemCard: { backgroundColor: C.card, borderRadius: 20, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: C.border, flexDirection: "row", gap: 10, alignItems: "center" },
   thumb: { width: 56, height: 56, borderRadius: 14 },
   thumbEmpty: { backgroundColor: C.pastel, alignItems: "center", justifyContent: "center" },
   badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   badgeTxt: { fontFamily: "Vazirmatn_500Medium", fontSize: 11 },
-  filters: { flexDirection: "row-reverse", gap: 6, padding: 12, paddingBottom: 0, flexWrap: "wrap" },
+  filters: { flexDirection: "row", gap: 6, padding: 12, paddingBottom: 0, flexWrap: "wrap" },
   chip: { borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7 },
   chipOn: { backgroundColor: C.gilasi, borderColor: C.gilasi },
   chipTxt: { fontFamily: "Vazirmatn_500Medium", fontSize: 12, color: C.text },
@@ -137,32 +151,30 @@ export const makeStyles = (C) => StyleSheet.create({
   modalTitle: { fontFamily: "Vazirmatn_700Bold", fontSize: 17, color: C.text, textAlign: "center", marginBottom: 10 },
   lbl: { fontFamily: "Vazirmatn_500Medium", color: C.text, textAlign: "right", marginTop: 10, marginBottom: 4, fontSize: 13 },
   input: { backgroundColor: C.shiri, borderWidth: 1, borderColor: C.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontFamily: "Vazirmatn_400Regular", textAlign: "right", color: C.text },
-  modalRow: { flexDirection: "row-reverse", gap: 8, marginTop: 16 },
+  modalRow: { flexDirection: "row", gap: 8, marginTop: 16 },
   btnMain: { flex: 1, backgroundColor: C.gilasi, borderRadius: 14, padding: 13, alignItems: "center" },
   btnMainTxt: { color: "#fff", fontFamily: "Vazirmatn_700Bold", fontSize: 15 },
   btnGhost: { flex: 1, backgroundColor: C.pastel, borderRadius: 14, padding: 13, alignItems: "center" },
-  btnGhostTxt: { color: C.zershki, fontFamily: "Vazirmatn_500Medium" },
+  btnGhostTxt: { color: C.gilasi, fontFamily: "Vazirmatn_700Bold" },
   sumCard: { backgroundColor: C.card, borderRadius: 20, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: C.border },
   sumTitle: { fontFamily: "Vazirmatn_700Bold", color: C.text, textAlign: "center", marginBottom: 8, fontSize: 15 },
-  sumRow: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", paddingVertical: 5 },
+  sumRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 5 },
   progressBg: { height: 8, backgroundColor: C.border, borderRadius: 4, marginVertical: 6, overflow: "hidden" },
   progressFg: { height: 8, backgroundColor: C.gilasi },
-  tabbar: { flexDirection: "row-reverse", backgroundColor: C.tabbar, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: 20, paddingTop: 8 },
+  tabbar: { flexDirection: "row", backgroundColor: C.tabbar, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: 20, paddingTop: 8 },
   tabBtn: { flex: 1, alignItems: "center", paddingVertical: 4 },
   tabTxt: { fontFamily: "Vazirmatn_500Medium", fontSize: 11, color: C.muted, marginTop: 2 },
   tabTxtOn: { color: C.gilasi, fontFamily: "Vazirmatn_700Bold" },
-  // خانه
-  budgetCard: { backgroundColor: C.gilasi, borderRadius: 24, padding: 18, marginBottom: 12 },
+  budgetCard: { backgroundColor: "#8E2148", borderRadius: 24, padding: 18, marginBottom: 12 },
   budgetTxt: { color: "#fff", fontFamily: "Vazirmatn_500Medium", fontSize: 13, textAlign: "center" },
   budgetNum: { color: "#fff", fontFamily: "Vazirmatn_700Bold", fontSize: 24, textAlign: "center", marginTop: 2 },
   budgetBar: { height: 8, backgroundColor: "rgba(255,255,255,.3)", borderRadius: 4, marginTop: 10, overflow: "hidden" },
   budgetFg: { height: 8, backgroundColor: "#fff" },
-  miniGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 10, marginBottom: 12 },
+  miniGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 12 },
   miniCard: { width: "48%", backgroundColor: C.cardPink, borderRadius: 20, padding: 12, alignItems: "center", borderWidth: 1, borderColor: C.border },
   miniNum: { fontFamily: "Vazirmatn_700Bold", fontSize: 15, color: C.text, marginTop: 4 },
   miniLbl: { fontFamily: "Vazirmatn_400Regular", fontSize: 11, color: C.muted, marginTop: 2 },
-  // تقویم
-  calGrid: { flexDirection: "row-reverse", flexWrap: "wrap", backgroundColor: C.card, borderRadius: 20, borderWidth: 1, borderColor: C.border, padding: 8 },
+  calGrid: { flexDirection: "row", flexWrap: "wrap", backgroundColor: C.card, borderRadius: 20, borderWidth: 1, borderColor: C.border, padding: 6 },
   calCell: { width: "14.28%", aspectRatio: 0.9, alignItems: "center", justifyContent: "center", borderRadius: 12, paddingVertical: 2 },
   calCellSel: { backgroundColor: C.gilasi },
   calCellSelTxt: { color: "#fff" },
@@ -170,17 +182,19 @@ export const makeStyles = (C) => StyleSheet.create({
   calNum: { fontFamily: "Vazirmatn_500Medium", fontSize: 13, color: C.text },
   calNumDim: { color: C.gray },
   calNumHead: { fontFamily: "Vazirmatn_700Bold", fontSize: 11, color: C.muted },
-  calDots: { flexDirection: "row-reverse", gap: 2, marginTop: 2, minHeight: 6, alignItems: "center" },
+  calDots: { flexDirection: "row", gap: 2, marginTop: 2, minHeight: 6, alignItems: "center" },
   calDot: { width: 6, height: 6, borderRadius: 3 },
-  // گرید جهیزیه
-  gridWrap: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 10, padding: 14 },
+  gridWrap: { flexDirection: "row", flexWrap: "wrap", gap: 10, padding: 14 },
   gridCard: { width: "48%", backgroundColor: C.card, borderRadius: 20, borderWidth: 1, borderColor: C.border, padding: 10, alignItems: "center" },
   gridImg: { width: "100%", height: 110, borderRadius: 14, backgroundColor: C.pastel },
   gridImgEmpty: { alignItems: "center", justifyContent: "center" },
-  // پروفایل
-  avatarBox: { width: 96, height: 96, borderRadius: 48, backgroundColor: C.pastel, alignItems: "center", justifyContent: "center", alignSelf: "center", marginTop: 10, borderWidth: 2, borderColor: C.rose },
-  profRow: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 14, marginBottom: 10 },
-  // اسپلش
+  avatarBox: { width: 96, height: 96, borderRadius: 48, backgroundColor: C.pastel, alignItems: "center", justifyContent: "center", alignSelf: "center", marginTop: 10, borderWidth: 2, borderColor: C.rose, overflow: "hidden" },
+  profRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 14, marginBottom: 10 },
   splashTitle: { fontFamily: "Vazirmatn_700Bold", fontSize: 30, color: C.gilasi, textAlign: "center", marginTop: 12 },
   splashSub: { fontFamily: "Vazirmatn_400Regular", fontSize: 14, color: C.muted, textAlign: "center", marginTop: 6 },
+  weekStrip: { backgroundColor: C.card, borderRadius: 20, borderWidth: 1, borderColor: C.border, paddingVertical: 10, marginTop: 10 },
+  dayCell: { alignItems: "center", justifyContent: "center", borderRadius: 14, paddingVertical: 6 },
+  dayCellSel: { backgroundColor: C.gilasi },
+  legendRow: { flexDirection: "row", gap: 10, paddingHorizontal: 6, marginTop: 8, flexWrap: "wrap" },
+  monthBox: { backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border, paddingVertical: 10, alignItems: "center", marginTop: 10 },
 });
