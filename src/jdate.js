@@ -74,7 +74,7 @@ export function faJMonth(jm) {
 }
 
 export function faJFull(jy, jm, jd) {
-  return `${faNum(jd)} ${faJMonth(jm)} ${faNum(jy)}`;
+  return `${faNum(jd)} ${faJMonth(jm)} ${String(jy)}`;
 }
 
 // بسط درآمدهای ماهانه در یک ماه شمسی → [{date: 'YYYY-MM-DD', item}]

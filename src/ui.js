@@ -5,7 +5,7 @@ import { isValidJDate, jalaliToGreg, gregToJalali, todayJalali, jalaliMonthLengt
 import { isOnline, apiErrorFa } from "./api";
 
 export function Empty({ styles, text }) {
-  return <View style={styles.center}><Text style={styles.font}>{text}</Text></View>;
+  return <View style={[styles.center, { alignItems: "flex-start" }]}><Text style={[styles.font, { textAlign: "right", width: "100%" }]}>{text}</Text></View>;
 }
 
 export function FAB({ styles, onPress, label }) {

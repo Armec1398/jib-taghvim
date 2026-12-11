@@ -151,7 +151,7 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
                 <View key={m.id} style={[styles.chip, { flexDirection: "row", alignItems: "center", gap: 4 }]}>
                   <Text style={styles.chipTxt}>{m.name}</Text>
                   <TouchableOpacity onPress={() => confirmDel("حذف روش", `"${m.name}" حذف شود؟`, () => withApi(() => api.deleteMethod(m.id), reload))}>
-                    <Text>✕</Text>
+                    <Text style={[styles.font, { fontSize: 16 }]}>✕</Text>
                   </TouchableOpacity>
                 </View>
               ))}
