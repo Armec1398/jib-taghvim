@@ -63,6 +63,7 @@ export default function App() {
   const [prices, setPrices] = useState({});
   const [remCfg, setRemCfg] = useState({ on: false, hour: 21, days: 2 });
   const [remOpen, setRemOpen] = useState(false);
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     SecureStore.getItemAsync(THEME_KEY).then((v) => { if (v === "dark") setDark(true); }).catch(() => {});
@@ -71,6 +72,8 @@ export default function App() {
       const c = await getCreds();
       if (!c) { setAuth(false); return; }
       setUsername(c.username || "");
+      const [bioOn, bioCap] = [await bioEnabled(), await bioAvailable()];
+      if (bioOn && bioCap) { setAuth(true); setLocked(true); return; }
       setAuth(true);
       const rc = await getRemCfg();
       setRemCfg(rc);
@@ -112,7 +115,7 @@ export default function App() {
     setLoading(false);
   };
 
-  useEffect(() => { if (auth) reloadAll(); }, [tab, auth]);
+  useEffect(() => { if (auth && !locked) reloadAll(); }, [tab, auth, locked]);
 
   const finance = useMemo(() => calcFinance(db.items), [db]);
   const instUnpaid = useMemo(() => installments.filter((i) => i.status !== "paid").reduce((s, i) => s + Number(i.amount || 0), 0), [installments]);
@@ -140,7 +143,33 @@ export default function App() {
     setAuth(true);
     setRemCfg(await getRemCfg());
     reloadAll();
+    try {
+      if (await bioAvailable() && !(await bioEnabled())) {
+        Alert.alert("ورود سریع", "ورود با اثر انگشت فعال شود؟", [
+          { text: "فعلاً نه", style: "cancel" },
+          {
+            text: "فعال شود", onPress: async () => {
+              if (await bioAuth()) { await setBioEnabled(true); Alert.alert("انجام شد", "از این به بعد با اثر انگشت وارد می‌شوی."); }
+            },
+          },
+        ]);
+      }
+    } catch {}
   }} />;
+  if (locked) return (
+    <View style={[styles.center, { justifyContent: "center" }]}>
+      <StatusBar style={dark ? "light" : "dark"} />
+      <Image source={require("./assets/icon.png")} style={{ width: 110, height: 110, borderRadius: 26, marginBottom: 14 }} />
+      <Text style={[styles.fontBold, { fontSize: 20 }]}>خوش برگشتی 👋</Text>
+      <Text style={[styles.font, { marginTop: 4 }]}>{username}</Text>
+      <TouchableOpacity onPress={async () => { if (await bioAuth()) { setLocked(false); reloadAll(); } }} style={[styles.btnMain, { width: "70%", marginTop: 22, borderRadius: 20 }]}>
+        <Text style={styles.btnMainTxt}>🔒 ورود با اثر انگشت</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={() => { setLocked(false); setAuth(false); }} style={{ marginTop: 14 }}>
+        <Text style={[styles.font, { color: T.muted }]}>ورود با رمز عبور</Text>
+      </TouchableOpacity>
+    </View>
+  );
   if (offline && db.categories.length === 0) {
     return (
       <View style={styles.center}>

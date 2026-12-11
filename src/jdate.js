@@ -50,6 +50,15 @@ export function diffDaysGreg(a, b) {
   return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000);
 }
 
+export function addMonthsGreg(greg, n) {
+  const j = gregToJalali(greg);
+  let idx = j.jy * 12 + (j.jm - 1) + n;
+  const ny = Math.floor(idx / 12);
+  const nm = (idx % 12) + 1;
+  const nd = Math.min(j.jd, jalaaliMonthLengthJy(ny, nm));
+  return jalaliToGreg(ny, nm, nd);
+}
+
 // نقشه روز -> رویدادها برای بازه دلخواه (اقساط، درآمد، خرج)
 export function eventsByDate(installments, incomes, expenses, jy, jm) {
   const m = {};

@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, Alert, Share } from "react-native";
 import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import * as SecureStore from "expo-secure-store";
 import * as DocumentPicker from "expo-document-picker";
 import { api, authApi, apiErrorFa } from "./api";
 import { withApi, ModalShell } from "./ui";
 import { RemModal } from "./HomeTab";
+import { bioAvailable, bioEnabled, setBioEnabled, bioAuth } from "./bio";
 
 export default function ProfileTab({ T, styles, username, allData, reloadAll, onLogout, setDark, dark }) {
   const [remOpen, setRemOpen] = useState(false);
@@ -13,10 +15,29 @@ export default function ProfileTab({ T, styles, username, allData, reloadAll, on
   const [newPass, setNewPass] = useState("");
   const [showAbout, setShowAbout] = useState(false);
   const [busyImp, setBusyImp] = useState(false);
+  const [bioOn, setBioOn] = useState(false);
+  const [bioCap, setBioCap] = useState(false);
+
+  const openSettings = async () => {
+    setBioOn(await bioEnabled());
+    setBioCap(await bioAvailable());
+    setShowSettings(true);
+  };
+
+  const toggleBio = async (v) => {
+    if (v) {
+      const ok = await bioAuth();
+      if (!ok) return;
+      await setBioEnabled(true);
+      setBioOn(true);
+    } else {
+      await setBioEnabled(false);
+      setBioOn(false);
+    }
+  };
 
   const toggleTheme = async () => {
     setDark(!dark);
-    const SecureStore = await import("expo-secure-store").then((m) => m);
     await SecureStore.setItemAsync("ash_theme", !dark ? "dark" : "light").catch(() => {});
   };
 
@@ -160,7 +181,7 @@ export default function ProfileTab({ T, styles, username, allData, reloadAll, on
           <Text style={[styles.font, { color: T.rose }]}>رویاهاتو بساز ♡</Text>
         </View>
 
-        <Row icon="⚙️" label="تنظیمات" onPress={() => setShowSettings(true)} />
+        <Row icon="⚙️" label="تنظیمات" onPress={openSettings} />
         <Row icon={dark ? "🌙" : "☀️"} label="تم برنامه"
           left={<Text style={[styles.font, { color: T.muted }]}>{dark ? "تیره" : "روشن"}</Text>}
           onPress={toggleTheme} />
@@ -173,6 +194,11 @@ export default function ProfileTab({ T, styles, username, allData, reloadAll, on
 
         <ModalShell styles={styles} visible={showSettings} onClose={() => setShowSettings(false)}>
           <Text style={styles.modalTitle}>تنظیمات</Text>
+          <View style={styles.sumRow}>
+            <Text style={styles.font}>ورود با اثر انگشت</Text>
+            <Switch value={bioOn} onValueChange={toggleBio} trackColor={{ true: T.gilasi }} disabled={!bioCap} />
+          </View>
+          {!bioCap && <Text style={[styles.font, { fontSize: 12 }]}>اثر انگشت روی این گوشی فعال نیست.</Text>}
           <Text style={styles.lbl}>رمز جدید (حداقل ۴ کاراکتر)</Text>
           <TextInput value={newPass} onChangeText={setNewPass} secureTextEntry placeholder="رمز جدید"
             style={styles.input} placeholderTextColor={T.muted} />

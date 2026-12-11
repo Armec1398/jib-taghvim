@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, ScrollView, RefreshControl, Switch, Alert } from "react-native";
 import { faNum, faMonthYear } from "./theme";
 import { toJalaali } from "jalaali-js";
-import { todayJalali, gregToJalali, jalaliToGreg, addDaysGreg, expandIncomes } from "./jdate";
+import { todayJalali, gregToJalali, jalaliToGreg, addDaysGreg, diffDaysGreg, addMonthsGreg, expandIncomes } from "./jdate";
 import { assetValue } from "./AssetsTab";
 import { getRemCfg, rescheduleAll, requestReminderPermission } from "./notify";
 import { ModalShell, NumInput } from "./ui";
@@ -50,8 +50,8 @@ export function RemModal({ T, styles, visible, onClose, data, reload }) {
       <Text style={styles.lbl}>ساعت (۰ تا ۲۳)</Text>
       <NumInput styles={styles} T={T} value={hour} onChange={setHour} placeholder="۲۱" />
       <View style={styles.modalRow}>
-        <TouchableOpacity onPress={onClose} style={[styles.btnGhost, { flex: 1 }]}><Text style={styles.btnGhostTxt}>انصراف</Text></TouchableOpacity>
         <TouchableOpacity onPress={save} disabled={busy} style={[styles.btnMain, { flex: 1 }, busy && { opacity: 0.6 }]}><Text style={styles.btnMainTxt}>ذخیره</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onClose} style={[styles.btnGhost, { flex: 1 }]}><Text style={styles.btnGhostTxt}>انصراف</Text></TouchableOpacity>
       </View>
     </ModalShell>
   );
@@ -121,6 +121,11 @@ export default function HomeTab({ T, styles, data, reload, loading, goTab, openM
     return (data.assets || []).reduce((s, a) => s + assetValue(a, prices), 0);
   }, [data.assets, data.prices]);
 
+  const jumpMonth = (n) => {
+    const g = addMonthsGreg(sel, n);
+    setSel(g);
+    setAnchorOff(diffDaysGreg(todayG, g));
+  };
   const selJ = (() => { try { return gregToJalali(sel); } catch { return today; } })();
 
   const cards = [
@@ -167,11 +172,11 @@ export default function HomeTab({ T, styles, data, reload, loading, goTab, openM
         <View style={styles.sumCard}>
           <Text style={styles.sumTitle}>تقویم مالی</Text>
           <View style={[styles.monthBox, { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 14 }]}>
-            <TouchableOpacity onPress={() => setAnchorOff((v) => v - 30)}>
+            <TouchableOpacity onPress={() => jumpMonth(-1)}>
               <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>›</Text>
             </TouchableOpacity>
             <Text style={[styles.cardTitle, { fontSize: 15 }]}>{faMonthYear(selJ.jy, selJ.jm)}</Text>
-            <TouchableOpacity onPress={() => setAnchorOff((v) => v + 30)}>
+            <TouchableOpacity onPress={() => jumpMonth(1)}>
               <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text>
             </TouchableOpacity>
           </View>

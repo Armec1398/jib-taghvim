@@ -179,7 +179,7 @@ export const makeStyles = (C) => StyleSheet.create({
   calCellSel: { backgroundColor: C.gilasi },
   calCellSelTxt: { color: "#fff" },
   calCellToday: { borderWidth: 1.5, borderColor: C.gilasi },
-  calNum: { fontFamily: "Vazirmatn_500Medium", fontSize: 13, color: C.text },
+  calNum: { fontFamily: "Vazirmatn_500Medium", fontSize: 13, color: C.text, textAlign: "center", width: "100%" },
   calNumDim: { color: C.gray },
   calNumHead: { fontFamily: "Vazirmatn_700Bold", fontSize: 11, color: C.muted },
   calDots: { flexDirection: "row", gap: 2, marginTop: 2, minHeight: 6, alignItems: "center" },

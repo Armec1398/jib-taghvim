@@ -63,8 +63,8 @@ export function FieldModal({ styles, visible, title, onCancel, onSave, saveLabel
       <Text style={styles.modalTitle}>{title}</Text>
       {children}
       <View style={styles.modalRow}>
-        <TouchableOpacity onPress={onCancel} style={[styles.btnGhost, { flex: 1 }]}><Text style={styles.btnGhostTxt}>انصراف</Text></TouchableOpacity>
         <TouchableOpacity onPress={onSave} style={[styles.btnMain, { flex: 1 }]}><Text style={styles.btnMainTxt}>{saveLabel || "ذخیره"}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onCancel} style={[styles.btnGhost, { flex: 1 }]}><Text style={styles.btnGhostTxt}>انصراف</Text></TouchableOpacity>
       </View>
     </ModalShell>
   );
@@ -148,7 +148,7 @@ export function JalaliPicker({ styles, T, value, onChange, placeholder }) {
             <View style={[styles.modal, { borderRadius: 20 }]}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                 <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }}><Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>›</Text></TouchableOpacity>
-                <Text style={[styles.cardTitle, { fontSize: 17 }]}>{JMONTHS[jm - 1]} {faNum(jy)}</Text>
+                <Text style={[styles.cardTitle, { fontSize: 17, textAlign: "center" }]}>{JMONTHS[jm - 1]} {String(jy)}</Text>
                 <TouchableOpacity onPress={() => { const n = jm === 12 ? [jy + 1, 1] : [jy, jm + 1]; setJy(n[0]); setJm(n[1]); }}><Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text></TouchableOpacity>
               </View>
               <View style={[styles.calGrid, { marginTop: 8 }]}>
