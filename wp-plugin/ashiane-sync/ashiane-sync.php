@@ -8,7 +8,7 @@
 
 defined('ABSPATH') || exit;
 
-define('ASH_SYNC_VERSION', '1.3.1');
+define('ASH_SYNC_VERSION', '1.3.2');
 define('ASH_APP_NAME', 'ashiane-app');
 
 function ash_sync_tables() {
@@ -63,7 +63,7 @@ function ash_sync_activate() {
     dbDelta("CREATE TABLE {$t['asset']} (
         id varchar(32) NOT NULL, kind varchar(20) NOT NULL DEFAULT 'other',
         title varchar(300) NOT NULL, qty double NOT NULL DEFAULT 0,
-        note text NULL, value_toman bigint(20) NULL,
+        note text NULL, value_toman bigint(20) NULL, unit varchar(20) NULL,
         PRIMARY KEY (id)) $charset;");
     dbDelta("CREATE TABLE {$t['expense']} (
         id varchar(32) NOT NULL, title varchar(300) NOT NULL,
@@ -336,7 +336,7 @@ function ash_schemas() {
             'f' => array('title' => 'text', 'amount' => 'int', 'date' => 'date', 'repeat' => 'repeat', 'repeat_until' => 'date?', 'note' => 'text'),
             'order' => '`date` DESC'),
         'assets' => array('t' => 'asset', 'req' => array('title'),
-            'f' => array('kind' => 'kind', 'title' => 'text', 'qty' => 'num', 'note' => 'text', 'value_toman' => 'int?')),
+            'f' => array('kind' => 'kind', 'title' => 'text', 'qty' => 'num', 'unit' => 'text', 'note' => 'text', 'value_toman' => 'int?')),
         'expenses' => array('t' => 'expense', 'req' => array('title'),
             'f' => array('title' => 'text', 'amount' => 'int', 'paid_amount' => 'int', 'group_name' => 'text', 'date' => 'date?', 'note' => 'text')),
     );
@@ -451,19 +451,27 @@ function ash_g_delete($plural, $r) {
     return rest_ensure_response(array('id' => $id, 'deleted' => intval($ok)));
 }
 
-function ash_fetch_dollar() {
+function ash_fetch_market() {
     $res = wp_remote_get('https://api.wallex.ir/v1/markets', array('timeout' => 15));
     if (is_wp_error($res)) return null;
     $j = json_decode(wp_remote_retrieve_body($res), true);
     if (!isset($j['result']['symbols']) || !is_array($j['result']['symbols'])) return null;
+    $usd = 0; $paxg = 0;
     foreach ($j['result']['symbols'] as $s) {
-        if (isset($s['baseAsset'], $s['quoteAsset']) && $s['baseAsset'] === 'USDT' && $s['quoteAsset'] === 'TMN') {
-            $v = isset($s['stats']['lastPrice']) ? floatval($s['stats']['lastPrice']) : 0;
-            if ($v > 0) return array('v' => round($v), 't' => time());
-            return null;
-        }
+        if (!isset($s['baseAsset'], $s['quoteAsset'], $s['stats']['lastPrice'])) continue;
+        if ($s['baseAsset'] === 'USDT' && $s['quoteAsset'] === 'TMN') $usd = floatval($s['stats']['lastPrice']);
+        if ($s['baseAsset'] === 'PAXG' && $s['quoteAsset'] === 'TMN') $paxg = floatval($s['stats']['lastPrice']);
     }
-    return null;
+    if ($usd <= 0) return null;
+    $out = array('dollar_irt' => round($usd), 't' => time());
+    if ($paxg > 0) {
+        // هر اونس ≈ 31.1035 گرم طلای خالص؛ عیار 18 = 75٪
+        $gram18 = $paxg / 31.1034768 * 0.75;
+        $out['gold_gram_18'] = round($gram18);
+        // سکه تمام ≈ 8.133 گرم با عیار 900 + حدود ۴٪ حق ضرب
+        $out['coin_full'] = round($paxg / 31.1034768 * 8.133 * 0.9 * 1.04);
+    }
+    return $out;
 }
 
 function ash_prices_get() {
@@ -472,18 +480,21 @@ function ash_prices_get() {
     $rows = $wpdb->get_results("SELECT pkey, pvalue, updated FROM {$t['price']}", ARRAY_A);
     $m = array();
     foreach ((array) $rows as $r) $m[$r['pkey']] = $r;
-    $fx = get_transient('ash_fx_dollar');
+    $fx = get_transient('ash_fx_market');
     if ($fx === false) {
-        $fx = ash_fetch_dollar();
-        if ($fx) set_transient('ash_fx_dollar', $fx, 1800);
+        $fx = ash_fetch_market();
+        if ($fx) set_transient('ash_fx_market', $fx, 1800);
     }
-    if ($fx) $out['dollar_irt'] = array('value' => $fx['v'] + 0, 'auto' => true, 'updated' => intval($fx['t']));
-    elseif (isset($m['dollar_irt'])) $out['dollar_irt'] = array('value' => $m['dollar_irt']['pvalue'] + 0, 'auto' => false, 'updated' => intval($m['dollar_irt']['updated']));
-    else $out['dollar_irt'] = array('value' => 0, 'auto' => false, 'updated' => 0);
-    foreach (array('gold_gram_18', 'coin_full') as $k) {
-        $out[$k] = isset($m[$k])
-            ? array('value' => $m[$k]['pvalue'] + 0, 'auto' => false, 'updated' => intval($m[$k]['updated']))
-            : array('value' => 0, 'auto' => false, 'updated' => 0);
+    $out = array();
+    foreach (array('dollar_irt', 'gold_gram_18', 'coin_full') as $k) {
+        // مقدار دستی کاربر اولویت دارد؛ وگرنه خودکار (تخمینی)
+        if (isset($m[$k]) && floatval($m[$k]['pvalue']) > 0) {
+            $out[$k] = array('value' => $m[$k]['pvalue'] + 0, 'auto' => false, 'updated' => intval($m[$k]['updated']));
+        } elseif ($fx && isset($fx[$k])) {
+            $out[$k] = array('value' => $fx[$k] + 0, 'auto' => true, 'updated' => intval($fx['t']));
+        } else {
+            $out[$k] = array('value' => 0, 'auto' => false, 'updated' => 0);
+        }
     }
     return rest_ensure_response($out);
 }
@@ -497,7 +508,7 @@ function ash_prices_put($r) {
     global $wpdb;
     $t = ash_sync_tables();
     $wpdb->replace($t['price'], array('pkey' => $k, 'pvalue' => $v, 'updated' => time()));
-    if ($k === 'dollar_irt') delete_transient('ash_fx_dollar');
+    if ($k === 'dollar_irt') delete_transient('ash_fx_market');
     return rest_ensure_response(array('key' => $k, 'value' => $v));
 }
 
