@@ -109,7 +109,7 @@ export const faDate = (greg) => {
   }
 };
 
-export const faMonthYear = (jy, jm) => `${JMONTHS[jm - 1]} ${faNum(jy)}`;
+export const faMonthYear = (jy, jm) => `${JMONTHS[jm - 1]} ${jy}`;
 
 export const makeStyles = (C) => StyleSheet.create({
   root: { flex: 1, backgroundColor: C.shiri },

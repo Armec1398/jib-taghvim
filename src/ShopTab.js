@@ -3,7 +3,7 @@ import { View, Text, TextInput, FlatList, TouchableOpacity, Modal, Alert, Image,
 import * as ImagePicker from "expo-image-picker";
 import { PRIORITY, STATUS, PAY_METHOD, faNum, parsePrice } from "./theme";
 import { api, uploadMedia, uid } from "./api";
-import { Empty, FAB, withApi, confirmDel, FieldModal, NumInput } from "./ui";
+import { Empty, FAB, withApi, confirmDel, FieldModal, ModalShell, NumInput } from "./ui";
 
 export default function ShopTab({ T, styles, db, reload, loading }) {
   const [stack, setStack] = useState({ name: "grid" });
@@ -118,7 +118,7 @@ function ItemList({ T, styles, db, subId, subName, back, reload, loading, addNew
   const [view, setView] = useState(null);
   let items = db.items.filter((i) => i.subId === subId);
   if (filter !== "all") items = items.filter((i) => i.status === filter);
-  const remove = (id) => confirmDel("حذف کالا", "از سرور حذف شود؟", () => withApi(() => api.deleteItem(id), reload));
+  const remove = (id) => confirmDel("حذف کالا", "این کالا حذف شود؟", () => withApi(() => api.deleteItem(id), reload));
   const toggle = (item) => {
     const next = item.status === "not_bought" ? "buying" : item.status === "buying" ? "bought" : "not_bought";
     const paidAmount = next === "bought" ? Number(item.price || 0) : Number(item.paidAmount || 0);
@@ -166,8 +166,8 @@ function ItemList({ T, styles, db, subId, subName, back, reload, loading, addNew
         }}
       />
       <TouchableOpacity onPress={addNew} style={styles.fab}><Text style={styles.fabTxt}>+ افزودن کالا</Text></TouchableOpacity>
-      <Modal visible={!!view} transparent animationType="fade">
-        <View style={styles.modalBg}><View style={styles.modal}>
+      <ModalShell styles={styles} visible={!!view} onClose={() => setView(null)} fade>
+        <ScrollView>
           {view?.photo ? <Image source={{ uri: view.photo }} style={{ width: "100%", height: 180, borderRadius: 14, marginBottom: 10 }} /> : null}
           <Text style={styles.modalTitle}>{view?.name}</Text>
           <Text style={styles.font}>فروشگاه: {view?.store || "—"}</Text>
@@ -176,9 +176,8 @@ function ItemList({ T, styles, db, subId, subName, back, reload, loading, addNew
           <Text style={styles.font}>اولویت: {PRIORITY[view?.priority]?.label || "—"} • وضعیت: {STATUS[view?.status]?.label || "—"}</Text>
           {view?.note ? <Text style={styles.font}>📝 {view.note}</Text> : null}
           {view?.receipt ? <Image source={{ uri: view.receipt }} style={{ width: "100%", height: 220, borderRadius: 14, marginTop: 10 }} resizeMode="contain" /> : <Text style={styles.font}>🧾 رسیدی ثبت نشده</Text>}
-          <TouchableOpacity onPress={() => setView(null)} style={[styles.btnMain, { marginTop: 14 }]}><Text style={styles.btnMainTxt}>بستن</Text></TouchableOpacity>
-        </View></View>
-      </Modal>
+        </ScrollView>
+      </ModalShell>
     </View>
   );
 }

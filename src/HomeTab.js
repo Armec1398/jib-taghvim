@@ -167,12 +167,12 @@ export default function HomeTab({ T, styles, data, reload, loading, goTab, openM
         <View style={styles.sumCard}>
           <Text style={styles.sumTitle}>تقویم مالی</Text>
           <View style={[styles.monthBox, { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 14 }]}>
-            <TouchableOpacity onPress={() => setAnchorOff((v) => v + 30)}>
-              <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text>
-            </TouchableOpacity>
-            <Text style={[styles.cardTitle, { fontSize: 15 }]}>{faMonthYear(selJ.jy, selJ.jm)}</Text>
             <TouchableOpacity onPress={() => setAnchorOff((v) => v - 30)}>
               <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>›</Text>
+            </TouchableOpacity>
+            <Text style={[styles.cardTitle, { fontSize: 15 }]}>{faMonthYear(selJ.jy, selJ.jm)}</Text>
+            <TouchableOpacity onPress={() => setAnchorOff((v) => v + 30)}>
+              <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text>
             </TouchableOpacity>
           </View>
           <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false} key={"w" + anchorOff}

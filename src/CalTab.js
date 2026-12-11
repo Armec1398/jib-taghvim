@@ -57,7 +57,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
         <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }}>
           <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>›</Text>
         </TouchableOpacity>
-        <Text style={[styles.cardTitle, { fontSize: 18 }]}>{faJMonth(jm)} {faNum(jy)}</Text>
+        <Text style={[styles.cardTitle, { fontSize: 18 }]}>{faJMonth(jm)} {String(jy)}</Text>
         <TouchableOpacity onPress={() => { const n = jm === 12 ? [jy + 1, 1] : [jy, jm + 1]; setJy(n[0]); setJm(n[1]); }}>
           <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text>
         </TouchableOpacity>

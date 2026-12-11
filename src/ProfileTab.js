@@ -52,7 +52,7 @@ export default function ProfileTab({ T, styles, username, allData, reloadAll, on
         Alert.alert("خطا", "فایل بکاپ معتبر نیست.");
         return;
       }
-      Alert.alert("بازیابی", "آیتم‌های جدید (که روی سرور نیستند) اضافه می‌شوند. ادامه بدهم؟", [
+      Alert.alert("بازیابی", "موردی که روی گوشی نیست اضافه می‌شود. ادامه بدهم؟", [
         { text: "انصراف", style: "cancel" },
         {
           text: "بازیابی", onPress: async () => {
