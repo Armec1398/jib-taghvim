@@ -63,8 +63,8 @@ export function FieldModal({ styles, visible, title, onCancel, onSave, saveLabel
       <Text style={styles.modalTitle}>{title}</Text>
       {children}
       <View style={styles.modalRow}>
-        <TouchableOpacity onPress={onCancel} style={styles.btnGhost}><Text style={styles.btnGhostTxt}>انصراف</Text></TouchableOpacity>
-        <TouchableOpacity onPress={onSave} style={styles.btnMain}><Text style={styles.btnMainTxt}>{saveLabel || "ذخیره"}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onCancel} style={[styles.btnGhost, { flex: 1 }]}><Text style={styles.btnGhostTxt}>انصراف</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onSave} style={[styles.btnMain, { flex: 1 }]}><Text style={styles.btnMainTxt}>{saveLabel || "ذخیره"}</Text></TouchableOpacity>
       </View>
     </ModalShell>
   );

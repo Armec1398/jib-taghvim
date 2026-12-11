@@ -50,8 +50,8 @@ export function RemModal({ T, styles, visible, onClose, data, reload }) {
       <Text style={styles.lbl}>ساعت (۰ تا ۲۳)</Text>
       <NumInput styles={styles} T={T} value={hour} onChange={setHour} placeholder="۲۱" />
       <View style={styles.modalRow}>
-        <TouchableOpacity onPress={onClose} style={styles.btnGhost}><Text style={styles.btnGhostTxt}>انصراف</Text></TouchableOpacity>
-        <TouchableOpacity onPress={save} disabled={busy} style={[styles.btnMain, busy && { opacity: 0.6 }]}><Text style={styles.btnMainTxt}>ذخیره</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onClose} style={[styles.btnGhost, { flex: 1 }]}><Text style={styles.btnGhostTxt}>انصراف</Text></TouchableOpacity>
+        <TouchableOpacity onPress={save} disabled={busy} style={[styles.btnMain, { flex: 1 }, busy && { opacity: 0.6 }]}><Text style={styles.btnMainTxt}>ذخیره</Text></TouchableOpacity>
       </View>
     </ModalShell>
   );

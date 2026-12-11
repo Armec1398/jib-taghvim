@@ -268,13 +268,13 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
         <Text style={styles.lbl}>بارگذاری رسید خرید (اختیاری) {uploading ? "(در حال آپلود...)" : ""}</Text>
         <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
           {f.receipt ? <Image source={{ uri: f.receipt }} style={{ width: 64, height: 64, borderRadius: 12 }} /> : null}
-          <TouchableOpacity style={[styles.btnGhost, uploading && { opacity: 0.5 }]} disabled={uploading} onPress={() => pickAndUpload((url) => set("receipt", url))}>
+          <TouchableOpacity style={[styles.btnGhost, { flex: 1 }, uploading && { opacity: 0.5 }]} disabled={uploading} onPress={() => pickAndUpload((url) => set("receipt", url))}>
             <Text style={styles.btnGhostTxt}>📷 {f.receipt ? "تعویض رسید" : "انتخاب رسید"}</Text>
           </TouchableOpacity>
           {f.receipt ? <TouchableOpacity onPress={() => set("receipt", null)}><Text style={{ color: T.gilasi, fontFamily: "Vazirmatn_500Medium" }}>حذف</Text></TouchableOpacity> : null}
         </View>
         <Text style={styles.lbl}>عکس محصول {uploading ? "(در حال آپلود...)" : ""}</Text>
-        <TouchableOpacity style={[styles.btnGhost, uploading && { opacity: 0.5 }]} disabled={uploading} onPress={() => pickAndUpload((url) => set("photo", url))}>
+        <TouchableOpacity style={[styles.btnGhost, { flex: 1 }, uploading && { opacity: 0.5 }]} disabled={uploading} onPress={() => pickAndUpload((url) => set("photo", url))}>
           <Text style={styles.btnGhostTxt}>📷 {f.photo ? "تعویض عکس" : "انتخاب عکس"}</Text>
         </TouchableOpacity>
         <Text style={styles.lbl}>یادداشت</Text>
