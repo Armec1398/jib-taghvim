@@ -27,6 +27,35 @@ jobs:
           npx expo --version
       - name: Prebuild
         run: npx expo prebuild --platform android --clean
+      - name: Add Maven mirror (Maven Central 429 workaround)
+        run: |
+          python3 - <<'PYEOF'
+          p = "android/settings.gradle"
+          s = open(p, encoding="utf-8").read()
+          block = 'pluginManagement {\n    repositories {\n        maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        gradlePluginPortal()\n    }\n'
+          assert "pluginManagement {" in s, "settings.gradle anchor missing"
+          open(p, "w", encoding="utf-8").write(s.replace("pluginManagement {", block, 1))
+          print("settings.gradle patched with Google Maven mirror")
+          PYEOF
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'GEOF'
+          allprojects {
+            repositories {
+              maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+            }
+            buildscript {
+              repositories {
+                maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+              }
+            }
+          }
+          settingsEvaluated { s ->
+            s.pluginManagement.repositories {
+              maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+            }
+          }
+          GEOF
+          echo "init.gradle written"
       - name: Verify Kotlin pin
         run: |
           grep -H "android.kotlinVersion" android/gradle.properties
