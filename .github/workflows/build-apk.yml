@@ -34,7 +34,14 @@ jobs:
           grep -q "android.kotlinVersion=1.9.25" android/gradle.properties || (echo "KOTLIN PIN MISSING - CI is not on the fix commit" && exit 1)
       - name: Build release APK (bundled JS, no Metro needed)
         working-directory: android
-        run: ./gradlew assembleRelease
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleRelease && break || {
+              echo "attempt $i failed, waiting 60s before retry..."
+              sleep 60
+            }
+            if [ $i -eq 3 ]; then echo "build failed after 3 attempts"; exit 1; fi
+          done
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
