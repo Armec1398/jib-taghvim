@@ -5,16 +5,28 @@ import { PRIORITY, STATUS, PAY_METHOD, faNum, parsePrice } from "./theme";
 import { api, uploadMedia, uid } from "./api";
 import { Empty, FAB, withApi, confirmDel, FieldModal, ModalShell, NumInput } from "./ui";
 
-export default function ShopTab({ T, styles, db, reload, loading }) {
+export default function ShopTab({ T, styles, db, reload, loading, innerBackRef }) {
   const [stack, setStack] = useState({ name: "grid" });
   const [search, setSearch] = useState("");
   const [catModal, setCatModal] = useState(null);
+  // ثبت تابع برگشت‌به‌عقب برای دکمه بک گوشی (App.js آن را صدا می‌زند)
+  if (innerBackRef) {
+    innerBackRef.current = stack.name === "grid" ? null : () => setStack((prev) => {
+      if (prev.name === "add") return { name: "items", subId: prev.subId, subName: prev.subName, catId: prev.catId };
+      if (prev.name === "items") return { name: "subs", catId: prev.catId };
+      if (prev.name === "subs") return { name: "grid" };
+      return { name: "grid" };
+    });
+  }
   const saveCat = async () => {
     const name = (catModal.name || "").trim();
     if (!name) return Alert.alert("خطا", "نام دسته را وارد کن.");
-    const ok = await withApi(() => api.addCategory(name), reload);
+    const ok = catModal.mode === "edit"
+      ? await withApi(() => api.updateCategory(catModal.id, name), reload)
+      : await withApi(() => api.addCategory(name), reload);
     if (ok) setCatModal(null);
   };
+  const removeCat = (item) => confirmDel("حذف دسته", `"${item.name}" و همه زیرمنوها و اقلام داخلش حذف می‌شن.`, () => withApi(() => api.deleteCategory(item.id), reload));
 
   if (stack.name === "subs") return <SubList T={T} styles={styles} db={db} catId={stack.catId} go={(s) => setStack(s)} back={() => setStack({ name: "grid" })} reload={reload} loading={loading} />;
   if (stack.name === "items") return <ItemList T={T} styles={styles} db={db} subId={stack.subId} subName={stack.subName} back={() => setStack({ name: "subs", catId: stack.catId })} reload={reload} loading={loading} addNew={() => setStack({ name: "add", subId: stack.subId, subName: stack.subName, catId: stack.catId, item: null })} edit={(item) => setStack({ name: "add", subId: stack.subId, subName: stack.subName, catId: stack.catId, item })} />;
@@ -42,14 +54,18 @@ export default function ShopTab({ T, styles, db, reload, loading }) {
               <Text style={[styles.cardTitle, { marginTop: 8, fontSize: 14 }]}>{item.name}</Text>
               <Text style={styles.cardSub}>{faNum(bought)} / {faNum(items.length)}</Text>
               <View style={[styles.progressBg, { width: "100%" }]}><View style={[styles.progressFg, { width: `${pct}%` }]} /></View>
+              <View style={{ flexDirection: "row", gap: 4, marginTop: 6 }}>
+                <TouchableOpacity onPress={() => setCatModal({ mode: "edit", id: item.id, name: item.name })} style={styles.miniBtn}><Text style={styles.miniTxt}>✏️</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => removeCat(item)} style={styles.miniBtn}><Text style={styles.miniTxt}>🗑️</Text></TouchableOpacity>
+              </View>
             </TouchableOpacity>
           );
         }}
       />
-      <TouchableOpacity onPress={() => setCatModal({ name: "" })} style={[styles.fab, { bottom: 150 }]}>
+      <TouchableOpacity onPress={() => setCatModal({ mode: "add", name: "" })} style={[styles.fab, { bottom: 150 }]}>
         <Text style={styles.fabTxt}>+ افزودن دسته جدید</Text>
       </TouchableOpacity>
-      <FieldModal styles={styles} visible={!!catModal} title="دسته جدید"
+      <FieldModal styles={styles} visible={!!catModal} title={catModal?.mode === "edit" ? "ویرایش دسته" : "دسته جدید"}
         onCancel={() => setCatModal(null)} onSave={saveCat}>
         <Text style={styles.lbl}>نام دسته *</Text>
         <TextInput value={catModal?.name || ""} onChangeText={(t) => setCatModal({ ...catModal, name: t })}

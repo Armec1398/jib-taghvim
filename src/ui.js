@@ -39,7 +39,12 @@ export function confirmDel(title, msg, onYes) {
 export const parseNum = (s) => {
   if (typeof s === "number") return s;
   if (!s) return 0;
-  const en = String(s).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[^0-9.]/g, "");
+  // ارقام فارسی/عربی به انگلیسی + قبول ممیز با «.» یا «/» یا «٫»
+  const en = String(s)
+    .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+    .replace(/[\/٫]/g, ".")
+    .replace(/[^0-9.]/g, "");
   const v = parseFloat(en);
   return isNaN(v) ? 0 : v;
 };
@@ -71,12 +76,34 @@ export function FieldModal({ styles, visible, title, onCancel, onSave, saveLabel
 }
 
 // ورودی مبلغ با جداکننده هزارگان
-export function NumInput({ styles, T, value, onChange, placeholder }) {
-  const raw = value === null || value === undefined ? "" : String(value);
-  const grp = raw === "" ? "" : Number(raw.replace(/[^0-9]/g, "") || 0).toLocaleString("en-US");
+export function NumInput({ styles, T, value, onChange, placeholder, decimal }) {
+  const toEn = (s) => String(s)
+    .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+    .replace(/[\/٫]/g, ".");
+  const raw = value === null || value === undefined ? "" : toEn(value);
+  const grp = raw === "" ? "" : (() => {
+    if (!decimal) {
+      const d = raw.replace(/[^0-9]/g, "");
+      return d === "" ? "" : Number(d).toLocaleString("en-US");
+    }
+    const parts = raw.split(".");
+    const ip = parts[0] || "";
+    const fp = parts.length > 1 ? parts.slice(1).join("") : undefined;
+    const gi = ip.replace(/[^0-9]/g, "");
+    const giFmt = gi === "" ? "" : Number(gi).toLocaleString("en-US");
+    return fp !== undefined ? `${giFmt === "" ? "0" : giFmt}.${fp.replace(/[^0-9]/g, "").slice(0, 3)}` : giFmt;
+  })();
   return (
-    <TextInput value={grp} onChangeText={(t) => onChange(t.replace(/[^0-9]/g, ""))}
-      keyboardType="numeric" placeholder={placeholder} style={styles.input} placeholderTextColor={T.muted} />
+    <TextInput value={grp} onChangeText={(t) => {
+      const n = toEn(t);
+      if (!decimal) return onChange(n.replace(/[^0-9]/g, ""));
+      const cleaned = n.replace(/[^0-9.]/g, "");
+      const i = cleaned.indexOf(".");
+      // فقط اولین ممیز نگه داشته می‌شود
+      onChange(i === -1 ? cleaned : cleaned.slice(0, i + 1) + cleaned.slice(i + 1).replace(/\./g, ""));
+    }}
+      keyboardType={decimal ? "decimal-pad" : "numeric"} placeholder={placeholder} style={styles.input} placeholderTextColor={T.muted} />
   );
 }
 

@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, TouchableOpacity, Image, Alert, I18nManager, ActivityIndicator } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { View, Text, TouchableOpacity, Image, Alert, I18nManager, ActivityIndicator, BackHandler } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as SecureStore from "expo-secure-store";
+import { bioEnabled, bioAvailable, bioAuth, setBioEnabled } from "./src/bio";
 import {
   useFonts, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold,
 } from "@expo-google-fonts/vazirmatn";
@@ -64,20 +65,40 @@ export default function App() {
   const [remCfg, setRemCfg] = useState({ on: false, hour: 21, days: 2 });
   const [remOpen, setRemOpen] = useState(false);
   const [locked, setLocked] = useState(false);
+  // ShopTab صفحه داخلی (grid/subs/items/add) دارد؛ برای دکمه بک گوشی،
+  // ShopTab هر رندر تابع برگشت‌به‌عقب را اینجا ثبت می‌کند (null یعنی در grid هستیم)
+  const shopBackRef = useRef(null);
+
+  // دکمه بک سخت‌افزاری اندروید: مالی ← بستن مالی، تب غیرخانه ← خانه، خانه ← خروج
+  useEffect(() => {
+    const onBack = () => {
+      if (mali) { setMali(null); return true; }
+      if (tab === "shop" && shopBackRef.current) { shopBackRef.current(); return true; }
+      if (tab !== "home") { setTab("home"); return true; }
+      return false;
+    };
+    const sub = BackHandler.addEventListener("hardwareBackPress", onBack);
+    return () => sub.remove();
+  }, [tab, mali]);
 
   useEffect(() => {
     SecureStore.getItemAsync(THEME_KEY).then((v) => { if (v === "dark") setDark(true); }).catch(() => {});
     SecureStore.getItemAsync(ONBOARD_KEY).then((v) => setOnboarded(v === "1")).catch(() => setOnboarded(false));
     (async () => {
-      const c = await getCreds();
-      if (!c) { setAuth(false); return; }
-      setUsername(c.username || "");
-      const [bioOn, bioCap] = [await bioEnabled(), await bioAvailable()];
-      if (bioOn && bioCap) { setAuth(true); setLocked(true); return; }
-      setAuth(true);
-      const rc = await getRemCfg();
-      setRemCfg(rc);
-      reloadAll();
+      try {
+        const c = await getCreds();
+        if (!c) { setAuth(false); return; }
+        setUsername(c.username || "");
+        const [bioOn, bioCap] = [await bioEnabled(), await bioAvailable()];
+        if (bioOn && bioCap) { setAuth(true); setLocked(true); return; }
+        setAuth(true);
+        const rc = await getRemCfg();
+        setRemCfg(rc);
+        reloadAll();
+      } catch {
+        // هر خطایی در شروع (مثلاً SecureStore) نباید روی لودینگ گیر کند
+        setAuth(false);
+      }
     })();
   }, []);
 
@@ -213,7 +234,7 @@ export default function App() {
         ) : tab === "cal" ? (
           <CalTab T={T} styles={styles} data={{ installments, incomes, expenses }} reload={reloadAll} loading={loading} />
         ) : tab === "shop" ? (
-          <ShopTab T={T} styles={styles} db={db} reload={reloadAll} loading={loading} />
+          <ShopTab T={T} styles={styles} db={db} reload={reloadAll} loading={loading} innerBackRef={shopBackRef} />
         ) : tab === "assets" ? (
           <AssetsTab T={T} styles={styles} data={{ assets, prices }} reload={reloadAll} loading={loading} />
         ) : (

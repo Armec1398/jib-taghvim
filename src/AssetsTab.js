@@ -146,8 +146,8 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
           onPick={(v) => setModal({ ...modal, unit: v })} />
         <Text style={styles.lbl}>عنوان *</Text>
         <TextInput value={modal?.title || ""} onChangeText={(t) => setModal({ ...modal, title: t })} placeholder="مثلاً گوشواره، سکه، وام ازدواج" style={styles.input} placeholderTextColor={T.muted} />
-        <Text style={styles.lbl}>مقدار</Text>
-        <NumInput styles={styles} T={T} value={modal?.qty} onChange={(t) => setModal({ ...modal, qty: t })} placeholder="۰" />
+        <Text style={styles.lbl}>مقدار (برای طلا اعشار هم قبول می‌کند، مثل 2.44)</Text>
+        <NumInput styles={styles} T={T} value={modal?.qty} onChange={(t) => setModal({ ...modal, qty: t })} placeholder="۰" decimal />
         <Text style={styles.lbl}>ارزش دستی (تومان) — جایگزین محاسبه خودکار؛ خالی = خودکار</Text>
         <NumInput styles={styles} T={T} value={modal?.value_toman} onChange={(t) => setModal({ ...modal, value_toman: t })} placeholder="۰" />
         <Text style={styles.lbl}>توضیح</Text>
