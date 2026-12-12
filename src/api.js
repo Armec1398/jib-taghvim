@@ -90,6 +90,7 @@ export const authApi = {
 };
 
 export const api = {
+  snapshot: () => req("GET", "/snapshot"),
   state: () => req("GET", "/state"),
   addCategory: (name) => post("categories", { name }),
   updateCategory: (id, name) => put("categories", id, { name }),

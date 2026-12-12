@@ -123,6 +123,9 @@ add_action('rest_api_init', function () {
     register_rest_route($ns, '/state', array(
         'methods' => 'GET', 'callback' => 'ash_sync_state', 'permission_callback' => 'ash_sync_can_read',
     ));
+    register_rest_route($ns, '/snapshot', array(
+        'methods' => 'GET', 'callback' => 'ash_sync_snapshot', 'permission_callback' => 'ash_sync_can_read',
+    ));
     foreach (array('categories' => 'cat', 'subs' => 'sub', 'items' => 'item') as $rest => $tk) {
         register_rest_route($ns, '/' . $rest, array(
             'methods' => 'POST',
@@ -221,6 +224,19 @@ function ash_sync_state() {
         'subs'       => $wpdb->get_results("SELECT id, category_id AS categoryId, name FROM {$t['sub']}", ARRAY_A),
         'items'      => $wpdb->get_results("SELECT id, sub_id AS subId, name, photo_url AS photo, priority, status, store, price, paid_amount AS paidAmount, pay_method AS payMethod, receipt_url AS receipt, note FROM {$t['item']} ORDER BY updated_at DESC", ARRAY_A),
         'server_time' => time(),
+    ));
+}
+
+// همه داده‌ها در یک درخواست؛ کلیدها همان کلیدهای کش اپ هستند (st, ins, met, inc, ass, exp, pr)
+function ash_sync_snapshot() {
+    return rest_ensure_response(array(
+        'st'  => ash_sync_state()->get_data(),
+        'ins' => ash_g_list('installments')->get_data(),
+        'met' => ash_g_list('methods')->get_data(),
+        'inc' => ash_g_list('incomes')->get_data(),
+        'ass' => ash_g_list('assets')->get_data(),
+        'exp' => ash_g_list('expenses')->get_data(),
+        'pr'  => ash_prices_get()->get_data(),
     ));
 }
 
@@ -474,16 +490,25 @@ function ash_fetch_market() {
     return $out;
 }
 
+add_action('ash_refresh_fx', function () {
+    $fx = ash_fetch_market();
+    if ($fx) {
+        set_transient('ash_fx_market', $fx, 1800);
+        update_option('ash_fx_last', $fx, false);
+    }
+});
+
 function ash_prices_get() {
     global $wpdb;
     $t = ash_sync_tables();
     $rows = $wpdb->get_results("SELECT pkey, pvalue, updated FROM {$t['price']}", ARRAY_A);
     $m = array();
     foreach ((array) $rows as $r) $m[$r['pkey']] = $r;
+    // درخواست کاربر هیچ‌وقت منتظر سایت بازار نمی‌ماند: آخرین قیمت ذخیره‌شده را می‌دهد و بازخوانی به cron می‌رود
     $fx = get_transient('ash_fx_market');
     if ($fx === false) {
-        $fx = ash_fetch_market();
-        if ($fx) set_transient('ash_fx_market', $fx, 1800);
+        $fx = get_option('ash_fx_last', null);
+        if (!wp_next_scheduled('ash_refresh_fx')) wp_schedule_single_event(time(), 'ash_refresh_fx');
     }
     $out = array();
     foreach (array('dollar_irt', 'gold_gram_18', 'coin_full') as $k) {

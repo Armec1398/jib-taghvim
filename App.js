@@ -152,10 +152,17 @@ export default function App() {
     setLoading(true);
     setOffline(false);
     try {
-      const [st, ins, met, inc, ass, exp, pr] = await Promise.all([
-        api.state(), api.installments(), api.methods(), api.incomes(), api.assets(), api.expenses(), api.prices(),
-      ]);
-      const d = { st, ins, met, inc, ass, exp, pr };
+      let d;
+      try {
+        d = await api.snapshot();
+      } catch (e) {
+        // سرور هنوز افزونه‌ی جدید را ندارد: همان ۷ درخواست قبلی
+        if (e.message === "OFFLINE" || e.message === "AUTH" || e.message === "NO_AUTH") throw e;
+        const [st, ins, met, inc, ass, exp, pr] = await Promise.all([
+          api.state(), api.installments(), api.methods(), api.incomes(), api.assets(), api.expenses(), api.prices(),
+        ]);
+        d = { st, ins, met, inc, ass, exp, pr };
+      }
       applyData(d);
       AsyncStorage.setItem(CACHE_KEY, JSON.stringify(d)).catch(() => {});
       const cfg = await getRemCfg();
@@ -163,7 +170,7 @@ export default function App() {
       setLoading(false);
       if (cfg.on) {
         // همگام‌سازی یادآورها پس‌زمینه است و نباید لودینگ را نگه دارد
-        rescheduleAll({ installments: ins || [], incomes: inc || [], expenses: exp || [] }, cfg).catch(() => {});
+        rescheduleAll({ installments: d.ins || [], incomes: d.inc || [], expenses: d.exp || [] }, cfg).catch(() => {});
       }
       return;
     } catch (e) {
