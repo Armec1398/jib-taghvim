@@ -91,7 +91,7 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
   return (
     <View style={{ flex: 1 }}>
       <FlatList data={data.assets || []} keyExtractor={(x) => x.id}
-        contentContainerStyle={{ padding: 14, paddingBottom: 90 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 180 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
         ListHeaderComponent={
           <View style={[styles.sumCard, { alignItems: "center" }]}>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { View, Text, TextInput, TouchableOpacity, Alert } from "react-native";
-import { apiErrorFa, authApi, saveCreds, clearCreds, getCreds, isOnline } from "./api";
+import { api, apiErrorFa, authApi, saveCreds, clearCreds, getCreds, isOnline } from "./api";
 import { bioAvailable, bioAuth } from "./bio";
 
 export default function AuthScreen({ T, styles, onDone }) {

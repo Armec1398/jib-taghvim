@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, Image, Alert, I18nManager, ActivityIndicator, BackHandler } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as SecureStore from "expo-secure-store";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { bioEnabled, bioAvailable, bioAuth, setBioEnabled } from "./src/bio";
 import {
   useFonts, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold,
@@ -23,6 +24,27 @@ try { I18nManager.allowRTL(true); I18nManager.forceRTL(true); } catch {}
 
 const THEME_KEY = "ash_theme";
 const ONBOARD_KEY = "ash_onboarded";
+const CACHE_KEY = "ash_cache_v1";
+
+// اگه یه صفحه خطای JS بده، فقط همان بخش پیام می‌دهد؛ کل اپ بسته نمی‌شود
+class Guard extends React.Component {
+  constructor(props) { super(props); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  render() {
+    if (this.state.err) {
+      return (
+        <View style={[this.props.styles.center, { justifyContent: "center" }]}>
+          <Text style={this.props.styles.fontBold}>این بخش خطا داد</Text>
+          <Text style={[this.props.styles.font, { marginTop: 8, fontSize: 12 }]}>{String(this.state.err.message || this.state.err)}</Text>
+          <TouchableOpacity onPress={() => this.setState({ err: null })} style={[this.props.styles.btnMain, { marginTop: 16, paddingHorizontal: 24 }]}>
+            <Text style={this.props.styles.btnMainTxt}>تلاش مجدد</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function Splash({ T, styles, onStart }) {
   return (
@@ -108,6 +130,24 @@ export default function App() {
     await SecureStore.setItemAsync(THEME_KEY, v ? "dark" : "light").catch(() => {});
   };
 
+  const applyData = (d) => {
+    setDb({ categories: d.st.categories || [], subs: d.st.subs || [], items: d.st.items || [] });
+    setInstallments(d.ins || []);
+    setMethods(d.met || []);
+    setIncomes(d.inc || []);
+    setAssets(d.ass || []);
+    setExpenses(d.exp || []);
+    setPrices(d.pr || {});
+  };
+
+  // اول کش آخرین داده روی گوشی نشان داده می‌شود تا صفحه‌ها فوری باز شوند؛ بعد از سرور به‌روز می‌شود
+  const loadCache = async () => {
+    try {
+      const raw = await AsyncStorage.getItem(CACHE_KEY);
+      if (raw) applyData(JSON.parse(raw));
+    } catch {}
+  };
+
   const reloadAll = async () => {
     setLoading(true);
     setOffline(false);
@@ -115,19 +155,17 @@ export default function App() {
       const [st, ins, met, inc, ass, exp, pr] = await Promise.all([
         api.state(), api.installments(), api.methods(), api.incomes(), api.assets(), api.expenses(), api.prices(),
       ]);
-      const shop = { categories: st.categories || [], subs: st.subs || [], items: st.items || [] };
-      setDb(shop);
-      setInstallments(ins || []);
-      setMethods(met || []);
-      setIncomes(inc || []);
-      setAssets(ass || []);
-      setExpenses(exp || []);
-      setPrices(pr || {});
+      const d = { st, ins, met, inc, ass, exp, pr };
+      applyData(d);
+      AsyncStorage.setItem(CACHE_KEY, JSON.stringify(d)).catch(() => {});
       const cfg = await getRemCfg();
       setRemCfg(cfg);
+      setLoading(false);
       if (cfg.on) {
-        await rescheduleAll({ installments: ins || [], incomes: inc || [], expenses: exp || [] }, cfg).catch(() => {});
+        // همگام‌سازی یادآورها پس‌زمینه است و نباید لودینگ را نگه دارد
+        rescheduleAll({ installments: ins || [], incomes: inc || [], expenses: exp || [] }, cfg).catch(() => {});
       }
+      return;
     } catch (e) {
       if (e.message === "AUTH" || e.message === "NO_AUTH") { setAuth(false); }
       else if (e.message === "OFFLINE") { setOffline(true); }
@@ -136,7 +174,8 @@ export default function App() {
     setLoading(false);
   };
 
-  useEffect(() => { if (auth && !locked) reloadAll(); }, [tab, auth, locked]);
+  // فقط یک‌بار بعد از ورود؛ جابه‌جایی تب دیگر درخواست شبکه نمی‌فرستد
+  useEffect(() => { if (auth && !locked) { loadCache(); reloadAll(); } }, [auth, locked]);
 
   const finance = useMemo(() => calcFinance(db.items), [db]);
   const instUnpaid = useMemo(() => installments.filter((i) => i.status !== "paid").reduce((s, i) => s + Number(i.amount || 0), 0), [installments]);
@@ -146,7 +185,7 @@ export default function App() {
 
   const logout = () => Alert.alert("خروج", "از حساب خارج شوی؟", [
     { text: "انصراف", style: "cancel" },
-    { text: "خروج", style: "destructive", onPress: async () => { await disableReminders().catch(() => {}); await clearCreds(); setAuth(false); setTab("home"); setMali(null); } },
+    { text: "خروج", style: "destructive", onPress: async () => { await disableReminders().catch(() => {}); await clearCreds(); await AsyncStorage.removeItem(CACHE_KEY).catch(() => {}); setAuth(false); setTab("home"); setMali(null); } },
   ]);
 
   if (!fontsLoaded || onboarded === null || auth === null) {
@@ -221,6 +260,7 @@ export default function App() {
         </View>
       </View>
       {loading && <View style={styles.syncBar}><Text style={styles.syncTxt}>در حال همگام‌سازی...</Text></View>}
+      <Guard key={inMali ? "mali" : tab} styles={styles}>
       <View style={{ flex: 1 }}>
         {inMali ? (
           <MaliScreen T={T} styles={styles}
@@ -243,6 +283,7 @@ export default function App() {
             onLogout={logout} setDark={setDark} dark={dark} />
         )}
       </View>
+      </Guard>
       <RemModal T={T} styles={styles} visible={remOpen} onClose={() => setRemOpen(false)}
         data={{ installments, incomes, expenses }} reload={reloadAll} />
       {!inMali && (

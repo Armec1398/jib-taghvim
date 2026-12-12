@@ -55,7 +55,7 @@ export function addMonthsGreg(greg, n) {
   let idx = j.jy * 12 + (j.jm - 1) + n;
   const ny = Math.floor(idx / 12);
   const nm = (idx % 12) + 1;
-  const nd = Math.min(j.jd, jalaaliMonthLengthJy(ny, nm));
+  const nd = Math.min(j.jd, jalaliMonthLengthJy(ny, nm));
   return jalaliToGreg(ny, nm, nd);
 }
 

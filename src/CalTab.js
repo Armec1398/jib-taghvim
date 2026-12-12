@@ -105,7 +105,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
         <View style={[styles.sumCard, { marginTop: 8 }]}>
           <Text style={styles.sumTitle}>رویدادهای {selJ}</Text>
           {selItems.inst.length === 0 && selItems.inc.length === 0 && selItems.exp.length === 0 && (
-            <Text style={styles.font}>چیزی برای این روز نیست.</Text>
+            <Text style={[styles.font, { width: "100%", textAlign: "right" }]}>چیزی برای این روز نیست.</Text>
           )}
           {selItems.inst.map((it) => (
             <View key={"i" + it.id} style={styles.sumRow}>

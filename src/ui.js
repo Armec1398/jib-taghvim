@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, Modal, Alert, TouchableWithoutFeedback, FlatList } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, Modal, Alert, TouchableWithoutFeedback, ScrollView } from "react-native";
 import { faNum, parsePrice, JMONTHS, faDate } from "./theme";
 import { isValidJDate, jalaliToGreg, gregToJalali, todayJalali, jalaliMonthLengthJy, monthStartOffset } from "./jdate";
 import { isOnline, apiErrorFa } from "./api";
@@ -75,13 +75,14 @@ export function FieldModal({ styles, visible, title, onCancel, onSave, saveLabel
   );
 }
 
-// ورودی مبلغ با جداکننده هزارگان
+const toEnDigits = (s) => String(s)
+  .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+  .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+  .replace(/[\/٫]/g, ".");
+
+// ورودی مبلغ با جداکننده هزارگان؛ با decimal=true ممیز اعشاری هم قبول می‌کند (مثل 2.44 گرم)
 export function NumInput({ styles, T, value, onChange, placeholder, decimal }) {
-  const toEn = (s) => String(s)
-    .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
-    .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
-    .replace(/[\/٫]/g, ".");
-  const raw = value === null || value === undefined ? "" : toEn(value);
+  const raw = value === null || value === undefined ? "" : toEnDigits(value);
   const grp = raw === "" ? "" : (() => {
     if (!decimal) {
       const d = raw.replace(/[^0-9]/g, "");
@@ -96,7 +97,7 @@ export function NumInput({ styles, T, value, onChange, placeholder, decimal }) {
   })();
   return (
     <TextInput value={grp} onChangeText={(t) => {
-      const n = toEn(t);
+      const n = toEnDigits(t);
       if (!decimal) return onChange(n.replace(/[^0-9]/g, ""));
       const cleaned = n.replace(/[^0-9.]/g, "");
       const i = cleaned.indexOf(".");
@@ -107,56 +108,49 @@ export function NumInput({ styles, T, value, onChange, placeholder, decimal }) {
   );
 }
 
-// دراپ‌داون ساده
+// دراپ‌داون ساده؛ لیست همان‌جا باز می‌شود (بدون مودال تودرتو که روی اندروید کار نمی‌کند)
 export function Dropdown({ styles, T, value, options, onPick, placeholder, allowCustom, customLabel }) {
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState("");
   const label = (options || []).find((o) => o.v === value)?.l || value || placeholder || "انتخاب کن";
   return (
     <View>
-      <TouchableOpacity onPress={() => setOpen(true)} style={[styles.input, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}>
+      <TouchableOpacity onPress={() => setOpen(!open)} style={[styles.input, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}>
         <Text style={{ color: value ? T.text : T.muted, fontFamily: "Vazirmatn_400Regular" }}>{label}</Text>
-        <Text style={{ color: T.muted }}>▾</Text>
+        <Text style={{ color: T.muted }}>{open ? "▴" : "▾"}</Text>
       </TouchableOpacity>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <TouchableOpacity activeOpacity={1} onPress={() => setOpen(false)} style={[styles.modalBg, { justifyContent: "center", padding: 24 }]}>
-          <TouchableWithoutFeedback>
-            <View style={[styles.modal, { borderRadius: 20, maxHeight: "70%" }]}>
-              <Text style={styles.modalTitle}>{placeholder || "انتخاب"}</Text>
-              <FlatList data={options || []} keyExtractor={(x) => String(x.v)}
-                renderItem={({ item }) => (
-                  <TouchableOpacity onPress={() => { onPick(item.v); setOpen(false); }}
-                    style={[{ paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: T.border }, value === item.v && { backgroundColor: T.pastel, borderRadius: 10 }]}>
-                    <Text style={[styles.font, { textAlign: "center", fontFamily: value === item.v ? "Vazirmatn_700Bold" : "Vazirmatn_400Regular" }]}>{item.l}</Text>
-                  </TouchableOpacity>
-                )} />
-              {allowCustom && (
-                <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-                  <TextInput value={custom} onChangeText={setCustom} placeholder={customLabel || "مورد جدید..."}
-                    style={[styles.input, { flex: 1 }]} placeholderTextColor={T.muted} />
-                  <TouchableOpacity onPress={() => { if (custom.trim()) { onPick(custom.trim()); setCustom(""); setOpen(false); } }} style={[styles.btnMain, { flex: 0, paddingHorizontal: 18 }]}>
-                    <Text style={styles.btnMainTxt}>+</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-              <TouchableOpacity onPress={() => setOpen(false)} style={[styles.btnGhost, { marginTop: 12 }]}>
-                <Text style={styles.btnGhostTxt}>بستن</Text>
+      {open && (
+        <View style={{ marginTop: 6, borderWidth: 1, borderColor: T.border, borderRadius: 12, backgroundColor: T.card, overflow: "hidden" }}>
+          <ScrollView style={{ maxHeight: 240 }} nestedScrollEnabled>
+            {(options || []).map((item) => (
+              <TouchableOpacity key={String(item.v)} onPress={() => { onPick(item.v); setOpen(false); }}
+                style={[{ paddingVertical: 11, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: T.border }, value === item.v && { backgroundColor: T.pastel }]}>
+                <Text style={[styles.font, { fontFamily: value === item.v ? "Vazirmatn_700Bold" : "Vazirmatn_400Regular" }]}>{item.l}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+          {allowCustom && (
+            <View style={{ flexDirection: "row", gap: 8, padding: 8 }}>
+              <TextInput value={custom} onChangeText={setCustom} placeholder={customLabel || "مورد جدید..."}
+                style={[styles.input, { flex: 1 }]} placeholderTextColor={T.muted} />
+              <TouchableOpacity onPress={() => { if (custom.trim()) { onPick(custom.trim()); setCustom(""); setOpen(false); } }} style={[styles.btnMain, { flex: 0, paddingHorizontal: 18 }]}>
+                <Text style={styles.btnMainTxt}>+</Text>
               </TouchableOpacity>
             </View>
-          </TouchableWithoutFeedback>
-        </TouchableOpacity>
-      </Modal>
+          )}
+        </View>
+      )}
     </View>
   );
 }
 
-// انتخاب تاریخ شمسی با تقویم (نه تکست‌باکس)
+// انتخاب تاریخ شمسی؛ تقویم همان‌جا باز می‌شود (بدون مودال تودرتو)
 export function JalaliPicker({ styles, T, value, onChange, placeholder }) {
   const [open, setOpen] = useState(false);
   const init = () => { try { return gregToJalali(value || todayStr()); } catch { return todayJalali(); } };
   const [jy, setJy] = useState(init().jy);
   const [jm, setJm] = useState(init().jm);
-  const openIt = () => { const j = init(); setJy(j.jy); setJm(j.jm); setOpen(true); };
+  const openIt = () => { if (open) { setOpen(false); return; } const j = init(); setJy(j.jy); setJm(j.jm); setOpen(true); };
   const dim = jalaliMonthLengthJy(jy, jm);
   const offset = monthStartOffset(jy, jm);
   const cells = [];
@@ -169,35 +163,26 @@ export function JalaliPicker({ styles, T, value, onChange, placeholder }) {
         <Text style={{ color: value ? T.text : T.muted, fontFamily: "Vazirmatn_400Regular" }}>{value ? faDate(value) : (placeholder || "انتخاب تاریخ")}</Text>
         <Text style={{ color: T.muted }}>📅</Text>
       </TouchableOpacity>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <TouchableOpacity activeOpacity={1} onPress={() => setOpen(false)} style={[styles.modalBg, { justifyContent: "center", padding: 24 }]}>
-          <TouchableWithoutFeedback>
-            <View style={[styles.modal, { borderRadius: 20 }]}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }}><Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>›</Text></TouchableOpacity>
-                <Text style={[styles.cardTitle, { fontSize: 17, textAlign: "center" }]}>{JMONTHS[jm - 1]} {String(jy)}</Text>
-                <TouchableOpacity onPress={() => { const n = jm === 12 ? [jy + 1, 1] : [jy, jm + 1]; setJy(n[0]); setJm(n[1]); }}><Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text></TouchableOpacity>
-              </View>
-              <View style={[styles.calGrid, { marginTop: 8 }]}>
-                {["ش", "ی", "د", "س", "چ", "پ", "ج"].map((w) => (
-                  <View key={w} style={{ width: "14.28%", alignItems: "center", paddingVertical: 2 }}>
-                    <Text style={styles.calNumHead}>{w}</Text>
-                  </View>
-                ))}
-                {cells.map((d, idx) => d === null ? <View key={"b" + idx} style={styles.calCell} /> : (
-                  <TouchableOpacity key={d} onPress={() => { onChange(jalaliToGreg(jy, jm, d)); setOpen(false); }}
-                    style={[styles.calCell, selJ && selJ.jy === jy && selJ.jm === jm && selJ.jd === d && styles.calCellSel]}>
-                    <Text style={[styles.calNum, selJ && selJ.jy === jy && selJ.jm === jm && selJ.jd === d && styles.calCellSelTxt]}>{faNum(d)}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-              <TouchableOpacity onPress={() => setOpen(false)} style={[styles.btnGhost, { marginTop: 10 }]}>
-                <Text style={styles.btnGhostTxt}>بستن</Text>
-              </TouchableOpacity>
+      {open && (
+        <View style={[styles.calGrid, { marginTop: 6 }]}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", width: "100%", paddingVertical: 4 }}>
+            <TouchableOpacity onPress={() => { const n = jm === 12 ? [jy + 1, 1] : [jy, jm + 1]; setJy(n[0]); setJm(n[1]); }} style={{ padding: 6 }}><Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text></TouchableOpacity>
+            <Text style={[styles.cardTitle, { fontSize: 16, textAlign: "center" }]}>{JMONTHS[jm - 1]} {String(jy)}</Text>
+            <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }} style={{ padding: 6 }}><Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>›</Text></TouchableOpacity>
+          </View>
+          {["ش", "ی", "د", "س", "چ", "پ", "ج"].map((w) => (
+            <View key={w} style={{ width: "14.28%", alignItems: "center", paddingVertical: 2 }}>
+              <Text style={styles.calNumHead}>{w}</Text>
             </View>
-          </TouchableWithoutFeedback>
-        </TouchableOpacity>
-      </Modal>
+          ))}
+          {cells.map((d, idx) => d === null ? <View key={"b" + idx} style={styles.calCell} /> : (
+            <TouchableOpacity key={d} onPress={() => { onChange(jalaliToGreg(jy, jm, d)); setOpen(false); }}
+              style={[styles.calCell, selJ && selJ.jy === jy && selJ.jm === jm && selJ.jd === d && styles.calCellSel]}>
+              <Text style={[styles.calNum, selJ && selJ.jy === jy && selJ.jm === jm && selJ.jd === d && styles.calCellSelTxt]}>{faNum(d)}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
