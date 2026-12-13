@@ -107,10 +107,9 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 110 }}
+      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 150 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
         <View style={styles.sumCard}>
-          <View style={styles.sumRow}><Text style={styles.font}>خالص دارایی</Text><Text style={[styles.fontBold, { fontSize: 17, color: overall >= 0 ? T.success : T.gilasi }]}>{faNum(Math.round(overall))} تومان</Text></View>
           <View style={styles.sumRow}><Text style={styles.font}>مانده خریدها</Text><Text style={styles.fontBold}>{faNum(finance.remain)}</Text></View>
           <View style={styles.sumRow}><Text style={styles.font}>جمع درآمدها</Text><Text style={[styles.fontBold, { color: T.success }]}>{faNum(incTotal)}</Text></View>
         </View>

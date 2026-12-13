@@ -8,7 +8,7 @@
 
 defined('ABSPATH') || exit;
 
-define('ASH_SYNC_VERSION', '1.3.2');
+define('ASH_SYNC_VERSION', '1.3.3');
 define('ASH_APP_NAME', 'ashiane-app');
 
 function ash_sync_tables() {
@@ -132,7 +132,7 @@ add_action('rest_api_init', function () {
             'callback' => function ($r) use ($tk) { return ash_sync_create($tk, $r); },
             'permission_callback' => 'ash_sync_can_write',
         ));
-        register_rest_route($ns, '/' . $rest . '(?P<id>[a-zA-Z0-9]+)', array(
+        register_rest_route($ns, '/' . $rest . '/(?P<id>[a-zA-Z0-9]+)', array(
             array(
                 'methods' => 'PUT',
                 'callback' => function ($r) use ($tk) { return ash_sync_update($tk, $r); },

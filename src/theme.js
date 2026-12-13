@@ -82,7 +82,7 @@ export const KIND_UNITS = {
 export const unitLabel = (kind, unit) => (KIND_UNITS[kind] || []).find((u) => u.v === unit)?.l || unit || "";
 export const unitFactor = (kind, unit) => (KIND_UNITS[kind] || []).find((u) => u.v === unit)?.k ?? 1;
 
-export const KIND_ICON = { gold: "📿", coin: "🪙", dollar: "💵", toman: "💵", loan: "🏛️", other: "📦" };
+export const KIND_ICON = { gold: "🥇", coin: "🪙", dollar: "💵", toman: "💵", loan: "🏛️", other: "📦" };
 
 export const JMONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
 
@@ -139,7 +139,7 @@ export const makeStyles = (C) => StyleSheet.create({
   thumbEmpty: { backgroundColor: C.pastel, alignItems: "center", justifyContent: "center" },
   badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   badgeTxt: { fontFamily: "Vazirmatn_500Medium", fontSize: 11 },
-  filters: { flexDirection: "row", gap: 6, padding: 12, paddingBottom: 0, flexWrap: "wrap" },
+  filters: { flexDirection: "row", justifyContent: "flex-start", gap: 6, padding: 12, paddingBottom: 0, flexWrap: "wrap" },
   chip: { borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7 },
   chipOn: { backgroundColor: C.gilasi, borderColor: C.gilasi },
   chipTxt: { fontFamily: "Vazirmatn_500Medium", fontSize: 12, color: C.text },

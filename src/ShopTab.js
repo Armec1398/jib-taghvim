@@ -39,7 +39,7 @@ export default function ShopTab({ T, styles, db, reload, loading, innerBackRef }
         <TextInput value={search} onChangeText={setSearch} placeholder="جستجو در لیست..." placeholderTextColor={T.muted} style={styles.search} />
       </View>
       <FlatList data={cats} keyExtractor={(x) => x.id} numColumns={2} columnWrapperStyle={{ gap: 10 }}
-        contentContainerStyle={{ padding: 14, paddingBottom: 170, gap: 10 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 200, gap: 10 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
         ListEmptyComponent={<Empty styles={styles} text="دسته‌ای نیست. با دکمه زیر بساز." />}
         renderItem={({ item }) => {
@@ -152,7 +152,7 @@ function ItemList({ T, styles, db, subId, subName, back, reload, loading, addNew
           </TouchableOpacity>
         ))}
       </View>
-      <FlatList data={items} keyExtractor={(x) => x.id} contentContainerStyle={{ padding: 14, paddingBottom: 110 }}
+      <FlatList data={items} keyExtractor={(x) => x.id} contentContainerStyle={{ padding: 14, paddingBottom: 150 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
         ListEmptyComponent={<Empty styles={styles} text="کالایی نیست. با دکمه زیر اضافه کن." />}
         renderItem={({ item }) => {
