@@ -166,9 +166,9 @@ export function JalaliPicker({ styles, T, value, onChange, placeholder }) {
       {open && (
         <View style={[styles.calGrid, { marginTop: 6 }]}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", width: "100%", paddingVertical: 4 }}>
-            <TouchableOpacity onPress={() => { const n = jm === 12 ? [jy + 1, 1] : [jy, jm + 1]; setJy(n[0]); setJm(n[1]); }} style={{ padding: 6 }}><Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} style={{ minWidth: 48, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Text style={[styles.font, { fontSize: 26, color: T.gilasi }]}>›</Text></TouchableOpacity>
             <Text style={[styles.cardTitle, { fontSize: 16, textAlign: "center" }]}>{JMONTHS[jm - 1]} {String(jy)}</Text>
-            <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }} style={{ padding: 6 }}><Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>›</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => { const n = jm === 12 ? [jy + 1, 1] : [jy, jm + 1]; setJy(n[0]); setJm(n[1]); }} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} style={{ minWidth: 48, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Text style={[styles.font, { fontSize: 26, color: T.gilasi }]}>‹</Text></TouchableOpacity>
           </View>
           {["ش", "ی", "د", "س", "چ", "پ", "ج"].map((w) => (
             <View key={w} style={{ width: "14.28%", alignItems: "center", paddingVertical: 2 }}>

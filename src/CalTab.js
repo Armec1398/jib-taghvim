@@ -54,12 +54,12 @@ export default function CalTab({ T, styles, data, reload, loading }) {
     <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 90 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
       <View style={[styles.card, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}>
-        <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }}>
-          <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>›</Text>
+        <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} style={{ minWidth: 48, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+          <Text style={[styles.font, { fontSize: 26, color: T.gilasi }]}>›</Text>
         </TouchableOpacity>
         <Text style={[styles.cardTitle, { fontSize: 18 }]}>{faJMonth(jm)} {String(jy)}</Text>
-        <TouchableOpacity onPress={() => { const n = jm === 12 ? [jy + 1, 1] : [jy, jm + 1]; setJy(n[0]); setJm(n[1]); }}>
-          <Text style={[styles.font, { fontSize: 22, color: T.gilasi }]}>‹</Text>
+        <TouchableOpacity onPress={() => { const n = jm === 12 ? [jy + 1, 1] : [jy, jm + 1]; setJy(n[0]); setJm(n[1]); }} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} style={{ minWidth: 48, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+          <Text style={[styles.font, { fontSize: 26, color: T.gilasi }]}>‹</Text>
         </TouchableOpacity>
       </View>
 
