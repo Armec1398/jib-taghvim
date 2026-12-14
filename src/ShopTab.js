@@ -3,7 +3,8 @@ import { View, Text, TextInput, FlatList, TouchableOpacity, Modal, Alert, Image,
 import * as ImagePicker from "expo-image-picker";
 import { PRIORITY, STATUS, PAY_METHOD, faNum, parsePrice } from "./theme";
 import { api, uploadMedia, uid } from "./api";
-import { Empty, FAB, withApi, confirmDel, FieldModal, ModalShell, NumInput } from "./ui";
+import { Empty, FAB, withApi, confirmDel, FieldModal, ModalShell, NumInput, JalaliPicker } from "./ui";
+import { todayGreg } from "./jdate";
 
 export default function ShopTab({ T, styles, db, reload, loading, innerBackRef }) {
   const [stack, setStack] = useState({ name: "grid" });
@@ -201,7 +202,8 @@ function ItemList({ T, styles, db, subId, subName, back, reload, loading, addNew
 function AddScreen({ T, styles, item, subId, back, reload, done }) {
   const [f, setF] = useState(item ? {
     ...item, price: String(item.price ?? ""), paidAmount: String(item.paidAmount ?? ""),
-  } : { name: "", photo: null, priority: "essential", status: "not_bought", store: "", price: "", paidAmount: "", payMethod: "cash", receipt: null, note: "" });
+    boughtDate: item.boughtDate || item.bought_date || todayGreg(),
+  } : { name: "", photo: null, priority: "essential", status: "not_bought", store: "", price: "", paidAmount: "", payMethod: "cash", receipt: null, note: "", boughtDate: todayGreg() });
   const [uploading, setUploading] = useState(false);
   const set = (k, v) => setF({ ...f, [k]: v });
 
@@ -229,6 +231,7 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
       price: parsePrice(f.price),
       paidAmount: f.paidAmount === "" ? (f.status === "bought" ? parsePrice(f.price) : 0) : parsePrice(f.paidAmount),
       payMethod: f.payMethod || "cash", receipt: f.receipt, note: f.note || "",
+      boughtDate: f.boughtDate || todayGreg(),
     };
     const ok = item
       ? await withApi(() => api.updateItem(item.id, obj), reload)
@@ -281,6 +284,8 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
             </TouchableOpacity>
           ))}
         </View>
+        <Text style={styles.lbl}>تاریخ خرید (شمسی)</Text>
+        <JalaliPicker styles={styles} T={T} value={f.boughtDate} onChange={(g) => set("boughtDate", g)} />
         <Text style={styles.lbl}>بارگذاری رسید خرید (اختیاری) {uploading ? "(در حال آپلود...)" : ""}</Text>
         <View style={{ flexDirection: "row-reverse", gap: 8, alignItems: "center" }}>
           {f.receipt ? <Image source={{ uri: f.receipt }} style={{ width: 64, height: 64, borderRadius: 12 }} /> : null}

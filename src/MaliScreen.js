@@ -50,7 +50,7 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
   const instUnpaid = installments.filter((i) => i.status !== "paid").reduce((s, i) => s + Number(i.amount || 0), 0);
   const expPct = expTotal ? Math.round((expPaid / expTotal) * 100) : 0;
 
-  const shopDerived = boughtItems.map((i) => ({ ...i, _t: "shop", amount: shopAmt(i) }));
+  const shopDerived = boughtItems.map((i) => ({ ...i, _t: "shop", amount: shopAmt(i), date: i.boughtDate || i.bought_date || todayGreg() }));
   let list = [];
   if (sub === "all" || sub === "exp") list = list.concat(expenses.map((e) => ({ ...e, _t: "exp" })));
   if (sub === "all" || sub === "exp") list = list.concat(shopDerived);
@@ -114,7 +114,7 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
   const rowSub = (it) => it._t === "exp"
     ? `${it.group_name ? `[${it.group_name}] ` : ""}${faNum(it.paid_amount || 0)} از ${faNum(it.amount)} پرداخت شده • ${faDate(it.date)}`
     : it._t === "inc" ? `${it.repeat === "monthly" ? "ماهانه • " : ""}${faDate(it.date)}`
-    : it._t === "shop" ? `خرید انجام‌شده${it.store ? ` • ${it.store}` : ""}`
+    : it._t === "shop" ? `خرید انجام‌شده • ${faDate(it.date)}${it.store ? ` • ${it.store}` : ""}`
     : `${it.method || "—"} • سررسید ${faDate(it.due_date)} • ${it.status === "paid" ? "پرداخت شده" : "پرداخت نشده"}`;
 
   return (

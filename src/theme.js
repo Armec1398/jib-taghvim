@@ -91,6 +91,12 @@ export const faNum = (n) => {
   return Number(n).toLocaleString("fa-IR");
 };
 
+// ارقام فارسی بدون جداکننده هزارگان (برای روز و سال تاریخ)
+export const faDigits = (n) => {
+  if (n === null || n === undefined || isNaN(n)) return "۰";
+  return String(Math.trunc(Number(n))).replace(/[0-9]/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+};
+
 export const parsePrice = (s) => {
   if (typeof s === "number") return s;
   if (!s) return 0;
@@ -103,13 +109,13 @@ export const faDate = (greg) => {
   try {
     const [y, m, d] = greg.split("-").map(Number);
     const j = toJalaali(new Date(y, m - 1, d));
-    return `${faNum(j.jd)} ${JMONTHS[j.jm - 1]} ${faNum(j.jy)}`;
+    return `${faDigits(j.jd)} ${JMONTHS[j.jm - 1]} ${faDigits(j.jy)}`;
   } catch {
     return greg;
   }
 };
 
-export const faMonthYear = (jy, jm) => `${JMONTHS[jm - 1]} ${jy}`;
+export const faMonthYear = (jy, jm) => `${JMONTHS[jm - 1]} ${faDigits(jy)}`;
 
 export const makeStyles = (C) => StyleSheet.create({
   root: { flex: 1, backgroundColor: C.shiri, direction: "rtl", writingDirection: "rtl" },

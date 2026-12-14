@@ -8,7 +8,7 @@
 
 defined('ABSPATH') || exit;
 
-define('ASH_SYNC_VERSION', '1.3.3');
+define('ASH_SYNC_VERSION', '1.3.4');
 define('ASH_APP_NAME', 'ashiane-app');
 
 function ash_sync_tables() {
@@ -43,6 +43,7 @@ function ash_sync_activate() {
         status varchar(20) NOT NULL DEFAULT 'not_bought', store varchar(200) NULL,
         price bigint(20) NOT NULL DEFAULT 0, paid_amount bigint(20) NOT NULL DEFAULT 0,
         pay_method varchar(20) NOT NULL DEFAULT 'cash', receipt_url text NULL,
+        bought_date date NULL,
         note text NULL, updated_at bigint(20) NOT NULL DEFAULT 0,
         PRIMARY KEY (id), KEY sub_id (sub_id)) $charset;");
     dbDelta("CREATE TABLE {$t['installment']} (
@@ -222,7 +223,7 @@ function ash_sync_state() {
     return rest_ensure_response(array(
         'categories' => $wpdb->get_results("SELECT id, name FROM {$t['cat']} ORDER BY created_at ASC", ARRAY_A),
         'subs'       => $wpdb->get_results("SELECT id, category_id AS categoryId, name FROM {$t['sub']}", ARRAY_A),
-        'items'      => $wpdb->get_results("SELECT id, sub_id AS subId, name, photo_url AS photo, priority, status, store, price, paid_amount AS paidAmount, pay_method AS payMethod, receipt_url AS receipt, note FROM {$t['item']} ORDER BY updated_at DESC", ARRAY_A),
+        'items'      => $wpdb->get_results("SELECT id, sub_id AS subId, name, photo_url AS photo, priority, status, store, price, paid_amount AS paidAmount, pay_method AS payMethod, receipt_url AS receipt, bought_date AS boughtDate, note FROM {$t['item']} ORDER BY updated_at DESC", ARRAY_A),
         'server_time' => time(),
     ));
 }
@@ -259,12 +260,18 @@ function ash_sync_fields($tk, $r, $is_create) {
         return $f;
     }
     $f = array();
-    $map = array('name' => 'name', 'subId' => 'sub_id', 'photo' => 'photo_url', 'priority' => 'priority', 'status' => 'status', 'store' => 'store', 'price' => 'price', 'paidAmount' => 'paid_amount', 'payMethod' => 'pay_method', 'receipt' => 'receipt_url', 'note' => 'note');
+    $map = array('name' => 'name', 'subId' => 'sub_id', 'photo' => 'photo_url', 'priority' => 'priority', 'status' => 'status', 'store' => 'store', 'price' => 'price', 'paidAmount' => 'paid_amount', 'payMethod' => 'pay_method', 'receipt' => 'receipt_url', 'boughtDate' => 'bought_date', 'note' => 'note');
     $allowed = array('priority' => array('essential', 'normal', 'unimportant'), 'status' => array('not_bought', 'buying', 'bought'), 'payMethod' => array('cash', 'check', 'snapppay', 'digipay'));
     foreach ($map as $api => $col) {
         if (!$r->has_param($api)) continue;
         $v = $g($api);
         if (in_array($col, array('price', 'paid_amount'), true)) { $f[$col] = max(0, intval($v)); continue; }
+        if ($col === 'bought_date') {
+            $s = trim((string) $v);
+            if ($s === '' || $s === null) { $f[$col] = null; continue; }
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $s)) return new WP_Error('bad_date', "boughtDate invalid", array('status' => 400));
+            $f[$col] = $s; continue;
+        }
         if (in_array($col, array('photo_url', 'receipt_url'), true)) { $f[$col] = esc_url_raw($v); continue; }
         if ($col === 'sub_id') { $f[$col] = ash_sync_sanitize_id($v); continue; }
         $f[$col] = sanitize_text_field($v);

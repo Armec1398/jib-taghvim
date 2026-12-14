@@ -1,5 +1,5 @@
 import { toJalaali, toGregorian, jalaaliMonthLength, isValidJalaaliDate } from "jalaali-js";
-import { JMONTHS, faNum } from "./theme";
+import { JMONTHS, faDigits } from "./theme";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -74,7 +74,7 @@ export function faJMonth(jm) {
 }
 
 export function faJFull(jy, jm, jd) {
-  return `${faNum(jd)} ${faJMonth(jm)} ${String(jy)}`;
+  return `${faDigits(jd)} ${faJMonth(jm)} ${faDigits(jy)}`;
 }
 
 // بسط درآمدهای ماهانه در یک ماه شمسی → [{date: 'YYYY-MM-DD', item}]
