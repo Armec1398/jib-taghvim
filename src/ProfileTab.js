@@ -162,7 +162,7 @@ export default function ProfileTab({ T, styles, username, allData, reloadAll, on
 
   const Row = ({ icon, label, left, onPress, danger }) => (
     <TouchableOpacity onPress={onPress} style={styles.profRow}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 10 }}>
         <Text style={{ fontSize: 20 }}>{icon}</Text>
         <Text style={[styles.font, { fontSize: 14, color: danger ? T.gilasi : T.text }]}>{label}</Text>
       </View>

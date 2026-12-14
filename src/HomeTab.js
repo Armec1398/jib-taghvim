@@ -179,7 +179,7 @@ export default function HomeTab({ T, styles, data, reload, loading, goTab, openM
 
         <View style={styles.sumCard}>
           <Text style={styles.sumTitle}>تقویم مالی</Text>
-          <View style={[styles.monthBox, { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 8 }]}>
+          <View style={[styles.monthBox, { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 8 }]}>
             <TouchableOpacity onPress={() => jumpMonth(-1)} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} style={{ minWidth: 48, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
               <Text style={[styles.font, { fontSize: 26, color: T.gilasi }]}>›</Text>
             </TouchableOpacity>
@@ -189,7 +189,7 @@ export default function HomeTab({ T, styles, data, reload, loading, goTab, openM
             </TouchableOpacity>
           </View>
           <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false} key={"w" + anchorOff}
-            contentContainerStyle={{ flexDirection: "row", paddingVertical: 8 }}>
+            contentContainerStyle={{ flexDirection: "row-reverse", paddingVertical: 8 }}>
             {days.map((g) => {
               const j = gregToJalali(g);
               const isSel = g === sel;
