@@ -55,7 +55,7 @@ export default function ShopTab({ T, styles, db, reload, loading, innerBackRef }
               <Text style={[styles.cardTitle, { marginTop: 8, fontSize: 14 }]}>{item.name}</Text>
               <Text style={styles.cardSub}>{faNum(bought)} / {faNum(items.length)}</Text>
               <View style={[styles.progressBg, { width: "100%" }]}><View style={[styles.progressFg, { width: `${pct}%` }]} /></View>
-              <View style={{ flexDirection: "row-reverse", gap: 4, marginTop: 6 }}>
+              <View style={{ flexDirection: "row", direction: "rtl", gap: 4, marginTop: 6 }}>
                 <TouchableOpacity onPress={() => setCatModal({ mode: "edit", id: item.id, name: item.name })} style={styles.miniBtn}><Text style={styles.miniTxt}>✏️</Text></TouchableOpacity>
                 <TouchableOpacity onPress={() => removeCat(item)} style={styles.miniBtn}><Text style={styles.miniTxt}>🗑️</Text></TouchableOpacity>
               </View>
@@ -91,8 +91,8 @@ function SubList({ T, styles, db, catId, go, back, reload, loading }) {
   const remove = (item) => confirmDel("حذف زیرمنو", "اقلام داخلش هم حذف می‌شن.", () => withApi(() => api.deleteSub(item.id), reload));
   return (
     <View style={{ flex: 1 }}>
-      <TouchableOpacity onPress={back} style={{ paddingHorizontal: 14, paddingTop: 8, width: "100%", flexDirection: "row-reverse", justifyContent: "flex-start" }}>
-        <Text style={[styles.font, { color: T.gilasi, width: "100%", textAlign: "right", writingDirection: "rtl" }]}>‹ برگشت ({catName})</Text>
+      <TouchableOpacity onPress={back} style={{ paddingHorizontal: 14, paddingTop: 8, width: "100%", direction: "rtl" }}>
+        <Text style={[styles.font, { color: T.gilasi, textAlign: "right", writingDirection: "rtl", alignSelf: "flex-start" }]}>‹ برگشت ({catName})</Text>
       </TouchableOpacity>
       <FlatList data={subs} keyExtractor={(x) => x.id} contentContainerStyle={{ padding: 14, paddingBottom: 90 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
@@ -104,9 +104,9 @@ function SubList({ T, styles, db, catId, go, back, reload, loading }) {
             <TouchableOpacity style={styles.card} onPress={() => go({ name: "items", catId, subId: item.id, subName: item.name })}>
               <View style={styles.cardRow}>
                 <View style={[styles.dot, { backgroundColor: T.rose }]} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>{item.name}</Text>
-                  <Text style={styles.cardSub}>{faNum(bought)} از {faNum(n)} خرید شده</Text>
+                <View style={{ flex: 1, direction: "rtl" }}>
+                  <Text style={[styles.cardTitle, { alignSelf: "flex-start" }]}>{item.name}</Text>
+                  <Text style={[styles.cardSub, { alignSelf: "flex-start" }]}>{faNum(bought)} از {faNum(n)} خرید شده</Text>
                 </View>
                 <TouchableOpacity onPress={() => setModal({ mode: "edit", id: item.id, name: item.name })} style={styles.miniBtn}><Text style={styles.miniTxt}>✏️</Text></TouchableOpacity>
                 <TouchableOpacity onPress={() => remove(item)} style={styles.miniBtn}><Text style={styles.miniTxt}>🗑️</Text></TouchableOpacity>
@@ -143,8 +143,8 @@ function ItemList({ T, styles, db, subId, subName, back, reload, loading, addNew
   };
   return (
     <View style={{ flex: 1 }}>
-      <TouchableOpacity onPress={back} style={{ paddingHorizontal: 14, paddingTop: 8, width: "100%", flexDirection: "row-reverse", justifyContent: "flex-start" }}>
-        <Text style={[styles.font, { color: T.gilasi, width: "100%", textAlign: "right", writingDirection: "rtl" }]}>‹ برگشت ({subName})</Text>
+      <TouchableOpacity onPress={back} style={{ paddingHorizontal: 14, paddingTop: 8, width: "100%", direction: "rtl" }}>
+        <Text style={[styles.font, { color: T.gilasi, textAlign: "right", writingDirection: "rtl", alignSelf: "flex-start" }]}>‹ برگشت ({subName})</Text>
       </TouchableOpacity>
       <View style={styles.filters}>
         {[["all", "همه"], ["not_bought", "خرید نشده"], ["buying", "در حال خرید"], ["bought", "خرید شده"]].map(([k, l]) => (
@@ -162,9 +162,9 @@ function ItemList({ T, styles, db, subId, subName, back, reload, loading, addNew
           return (
             <TouchableOpacity style={styles.itemCard} onPress={() => setView(item)}>
               {item.photo ? <Image source={{ uri: item.photo }} style={styles.thumb} /> : <View style={[styles.thumb, styles.thumbEmpty]}><Text style={{ fontSize: 24 }}>🍲</Text></View>}
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
                 <Text style={styles.cardTitle}>{item.name}</Text>
-                <View style={{ flexDirection: "row-reverse", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+                <View style={{ flexDirection: "row", direction: "rtl", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                   <View style={[styles.badge, { backgroundColor: p.bg }]}><Text style={[styles.badgeTxt, { color: p.color }]}>{p.label}</Text></View>
                   <TouchableOpacity onPress={() => toggle(item)} style={[styles.badge, { backgroundColor: s.bg }]}>
                     <Text style={[styles.badgeTxt, { color: s.color }]}>{s.label} ↻</Text>
@@ -242,7 +242,7 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
   return (
     <View style={{ flex: 1 }}>
       <TouchableOpacity onPress={back} style={{ paddingHorizontal: 14, paddingTop: 8 }}>
-        <Text style={[styles.font, { color: T.gilasi, fontSize: 20 }]}>‹</Text>
+        <Text style={[styles.font, { color: T.gilasi, fontSize: 20, textAlign: "right", alignSelf: "flex-start" }]}>‹</Text>
       </TouchableOpacity>
       <Text style={[styles.modalTitle, { fontSize: 19, marginTop: 4 }]}>{item ? "ویرایش کالا" : "افزودن کالا"}</Text>
       <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
@@ -252,7 +252,7 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
         <Text style={styles.lbl}>نام کالا *</Text>
         <TextInput value={f.name} onChangeText={(t) => set("name", t)} placeholder="مثلاً سرویس قابلمه" style={styles.input} placeholderTextColor={T.muted} />
         <Text style={styles.lbl}>اولویت</Text>
-        <View style={{ flexDirection: "row-reverse", gap: 6 }}>
+        <View style={{ flexDirection: "row", direction: "rtl", gap: 6 }}>
           {Object.values(PRIORITY).map((o) => (
             <TouchableOpacity key={o.key} onPress={() => set("priority", o.key)}
               style={[styles.chip, f.priority === o.key && { backgroundColor: T.gilasi, borderColor: T.gilasi }]}>
@@ -261,7 +261,7 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
           ))}
         </View>
         <Text style={styles.lbl}>وضعیت</Text>
-        <View style={{ flexDirection: "row-reverse", gap: 6, flexWrap: "wrap" }}>
+        <View style={{ flexDirection: "row", direction: "rtl", gap: 6, flexWrap: "wrap" }}>
           {[["bought", "خرید شده"], ["buying", "در حال خرید"], ["not_bought", "خرید نشده"]].map(([k, l]) => (
             <TouchableOpacity key={k} onPress={() => set("status", k)}
               style={[styles.chip, f.status === k && styles.chipOn]}>
@@ -276,7 +276,7 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
         <Text style={styles.lbl}>مبلغ پرداخت‌شده</Text>
         <NumInput styles={styles} T={T} value={f.paidAmount} onChange={(t) => set("paidAmount", t)} placeholder="۰" />
         <Text style={styles.lbl}>نحوه خرید</Text>
-        <View style={{ flexDirection: "row-reverse", gap: 6, flexWrap: "wrap" }}>
+        <View style={{ flexDirection: "row", direction: "rtl", gap: 6, flexWrap: "wrap" }}>
           {Object.values(PAY_METHOD).map((o) => (
             <TouchableOpacity key={o.key} onPress={() => set("payMethod", o.key)}
               style={[styles.chip, f.payMethod === o.key && styles.chipOn]}>
@@ -287,7 +287,7 @@ function AddScreen({ T, styles, item, subId, back, reload, done }) {
         <Text style={styles.lbl}>تاریخ خرید (شمسی)</Text>
         <JalaliPicker styles={styles} T={T} value={f.boughtDate} onChange={(g) => set("boughtDate", g)} />
         <Text style={styles.lbl}>بارگذاری رسید خرید (اختیاری) {uploading ? "(در حال آپلود...)" : ""}</Text>
-        <View style={{ flexDirection: "row-reverse", gap: 8, alignItems: "center" }}>
+        <View style={{ flexDirection: "row", direction: "rtl", gap: 8, alignItems: "center" }}>
           {f.receipt ? <Image source={{ uri: f.receipt }} style={{ width: 64, height: 64, borderRadius: 12 }} /> : null}
           <TouchableOpacity style={[styles.btnGhost, { flex: 1 }, uploading && { opacity: 0.5 }]} disabled={uploading} onPress={() => pickAndUpload((url) => set("receipt", url))}>
             <Text style={styles.btnGhostTxt}>📷 {f.receipt ? "تعویض رسید" : "انتخاب رسید"}</Text>

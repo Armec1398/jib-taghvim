@@ -53,7 +53,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 90 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
-      <View style={[styles.card, { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" }]}>
+      <View style={[styles.card, { flexDirection: "row", direction: "rtl", justifyContent: "space-between", alignItems: "center" }]}>
         <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} style={{ minWidth: 48, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
           <Text style={[styles.font, { fontSize: 26, color: T.gilasi }]}>›</Text>
         </TouchableOpacity>
@@ -95,7 +95,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
         })}
       </View>
 
-      <View style={{ flexDirection: "row-reverse", gap: 12, marginTop: 10, paddingHorizontal: 4, flexWrap: "wrap" }}>
+      <View style={{ flexDirection: "row", direction: "rtl", gap: 12, marginTop: 10, paddingHorizontal: 4, flexWrap: "wrap" }}>
         <Text style={styles.font}>🔴 قسط</Text>
         <Text style={styles.font}>🟢 درآمد</Text>
         <Text style={styles.font}>🟠 خرج</Text>
@@ -105,12 +105,12 @@ export default function CalTab({ T, styles, data, reload, loading }) {
         <View style={[styles.sumCard, { marginTop: 8 }]}>
           <Text style={styles.sumTitle}>رویدادهای {selJ}</Text>
           {selItems.inst.length === 0 && selItems.inc.length === 0 && selItems.exp.length === 0 && (
-            <Text style={[styles.font, { width: "100%", textAlign: "right" }]}>چیزی برای این روز نیست.</Text>
+            <Text style={[styles.font, { textAlign: "right", alignSelf: "flex-start" }]}>چیزی برای این روز نیست.</Text>
           )}
           {selItems.inst.map((it) => (
             <View key={"i" + it.id} style={styles.sumRow}>
               <Text style={{ fontSize: 24 }}>🧾</Text>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
                 <Text style={styles.cardTitle}>قسط {it.title}</Text>
                 <Text style={styles.cardSub}>{it.method || "—"} • {relDay(it.due_date, todayStr)}</Text>
               </View>
@@ -121,7 +121,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
           {selItems.exp.map((it) => (
             <View key={"e" + it.id} style={styles.sumRow}>
               <Text style={{ fontSize: 24 }}>💍</Text>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
                 <Text style={styles.cardTitle}>{it.title}</Text>
                 <Text style={styles.cardSub}>{it.group_name || "خرج"} • {relDay(it.date, todayStr)}</Text>
               </View>
@@ -131,7 +131,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
           {selItems.inc.map((it) => (
             <View key={"n" + it.id} style={styles.sumRow}>
               <Text style={{ fontSize: 24 }}>💰</Text>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
                 <Text style={styles.cardTitle}>{it.title}</Text>
                 <Text style={styles.cardSub}>درآمد{it.repeat === "monthly" ? " ماهانه" : ""}</Text>
               </View>

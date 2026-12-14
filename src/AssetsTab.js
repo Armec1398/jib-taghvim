@@ -79,9 +79,9 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
   };
 
   const priceRow = (label, icon, p, unit, est) => (
-    <View style={[styles.card, { flexDirection: "row-reverse", alignItems: "center", gap: 10 }]}>
+    <View style={[styles.card, { flexDirection: "row", direction: "rtl", alignItems: "center", gap: 10 }]}>
       <Text style={{ fontSize: 30 }}>{icon}</Text>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
         <Text style={styles.cardTitle}>{label}</Text>
         <Text style={styles.cardSub}>{p && Number(p.value) ? faNum(p.value) + " " + unit + (p.auto ? (est ? " (خودکار، تخمینی)" : " (خودکار)") : " (دستی)") : "ثبت نشده"}</Text>
       </View>
@@ -103,11 +103,11 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
         renderItem={({ item }) => {
           const v = assetValue(item, prices);
           return (
-            <View style={[styles.card, { flexDirection: "row-reverse", alignItems: "center", gap: 10 }]}>
+            <View style={[styles.card, { flexDirection: "row", direction: "rtl", alignItems: "center", gap: 10 }]}>
               <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: T.pastel, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ fontSize: 30 }}>{KIND_ICON[item.kind] || "📦"}</Text>
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
                 <Text style={styles.cardTitle}>{item.title}</Text>
                 <Text style={styles.cardSub}>{KIND_LABELS[item.kind] || item.kind} • مقدار: {faNum(item.qty)} {unitLabelOf(item)}{item.note ? ` • ${item.note}` : ""}</Text>
                 <Text style={[styles.cardSub, { color: T.success, fontFamily: "Vazirmatn_700Bold" }]}>ارزش: {v ? faNum(Math.round(v)) + " تومان" : "—"}</Text>
@@ -121,7 +121,7 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
         }}
         ListFooterComponent={
           <View style={{ marginTop: 4 }}>
-            <Text style={[styles.sumTitle, { textAlign: "right", marginBottom: 8 }]}>قیمت‌های روز بازار</Text>
+            <Text style={[styles.sumTitle, { textAlign: "right", marginBottom: 8, alignSelf: "flex-start" }]}>قیمت‌های روز بازار</Text>
             {priceRow("دلار", "💵", prices.dollar_irt, "تومان")}
             {priceRow("طلا ۱۸ عیار (گرم)", "🪙", prices.gold_gram_18, "تومان", true)}
             {priceRow("سکه تمام بهار آزادی", "🪙", prices.coin_full, "تومان", true)}

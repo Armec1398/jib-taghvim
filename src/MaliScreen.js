@@ -126,7 +126,7 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
           <View style={styles.sumRow}><Text style={styles.font}>جمع درآمدها</Text><Text style={[styles.fontBold, { color: T.success }]}>{faNum(incTotal)}</Text></View>
         </View>
 
-        <View style={{ flexDirection: "row-reverse", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
+        <View style={{ flexDirection: "row", direction: "rtl", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
           {[["all", "همه"], ["exp", "هزینه‌ها"], ["inc", "درآمدها"], ["inst", "اقساط"]].map(([k, l]) => (
             <TouchableOpacity key={k} onPress={() => setSub(k)} style={[styles.chip, sub === k && styles.chipOn]}>
               <Text style={[styles.chipTxt, sub === k && styles.chipTxtOn]}>{l}</Text>
@@ -139,7 +139,7 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
             <Text style={styles.sumTitle}>مجموع هزینه‌ها</Text>
             <Donut T={T} styles={styles} pct={expPct} centerTop={`${faNum(expTotal)} تومان`} centerBottom={`${faNum(expPct)}٪ پرداخت شده`} />
             {sub === "exp" && (
-              <View style={{ flexDirection: "row-reverse", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+              <View style={{ flexDirection: "row", direction: "rtl", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
                 <TouchableOpacity onPress={() => setGfilter("all")} style={[styles.chip, gfilter === "all" && styles.chipOn]}>
                   <Text style={[styles.chipTxt, gfilter === "all" && styles.chipTxtOn]}>همه</Text>
                 </TouchableOpacity>
@@ -157,9 +157,9 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
           <View style={styles.sumCard}>
             <View style={styles.sumRow}><Text style={styles.font}>مانده اقساط</Text><Text style={[styles.fontBold, { color: T.gilasi }]}>{faNum(instUnpaid)} تومان</Text></View>
             <Text style={styles.lbl}>روش‌های پرداخت</Text>
-            <View style={{ flexDirection: "row-reverse", gap: 6, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: "row", direction: "rtl", gap: 6, flexWrap: "wrap" }}>
               {(data.methods || []).map((m) => (
-                <View key={m.id} style={[styles.chip, { flexDirection: "row-reverse", alignItems: "center", gap: 4 }]}>
+                <View key={m.id} style={[styles.chip, { flexDirection: "row", direction: "rtl", alignItems: "center", gap: 4 }]}>
                   <Text style={styles.chipTxt}>{m.name}</Text>
                   <TouchableOpacity onPress={() => confirmDel("حذف روش", `"${m.name}" حذف شود؟`, () => withApi(() => api.deleteMethod(m.id), reload))}>
                     <Text style={[styles.font, { fontSize: 16 }]}>✕</Text>
@@ -173,13 +173,13 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
           </View>
         )}
 
-        <Text style={[styles.sumTitle, { textAlign: "right", marginTop: 4 }]}>جزئیات {sub === "exp" ? "هزینه‌ها" : sub === "inc" ? "درآمدها" : sub === "inst" ? "اقساط" : "همه"}</Text>
+        <Text style={[styles.sumTitle, { textAlign: "right", marginTop: 4, alignSelf: "flex-start" }]}>جزئیات {sub === "exp" ? "هزینه‌ها" : sub === "inc" ? "درآمدها" : sub === "inst" ? "اقساط" : "همه"}</Text>
         {list.length === 0 && <Empty styles={styles} text="موردی نیست. با دکمه زیر اضافه کن." />}
         {list.map((it) => (
           <View key={it._t + it.id} style={styles.card}>
             <View style={styles.cardRow}>
               <Text style={{ fontSize: 26 }}>{rowIcon[it._t]}</Text>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
                 <Text style={styles.cardTitle}>{it.title}</Text>
                 <Text style={styles.cardSub}>{rowSub(it)}</Text>
               </View>
