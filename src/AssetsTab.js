@@ -79,7 +79,7 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
   };
 
   const priceRow = (label, icon, p, unit, est) => (
-    <View style={[styles.card, { flexDirection: "row", alignItems: "center", gap: 10 }]}>
+    <View style={[styles.card, { flexDirection: "row-reverse", alignItems: "center", gap: 10 }]}>
       <Text style={{ fontSize: 30 }}>{icon}</Text>
       <View style={{ flex: 1 }}>
         <Text style={styles.cardTitle}>{label}</Text>
@@ -103,7 +103,7 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
         renderItem={({ item }) => {
           const v = assetValue(item, prices);
           return (
-            <View style={[styles.card, { flexDirection: "row", alignItems: "center", gap: 10 }]}>
+            <View style={[styles.card, { flexDirection: "row-reverse", alignItems: "center", gap: 10 }]}>
               <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: T.pastel, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ fontSize: 30 }}>{KIND_ICON[item.kind] || "📦"}</Text>
               </View>
