@@ -108,12 +108,19 @@ export default function HomeTab({ T, styles, data, reload, loading, goTab, openM
     const incOcc = expandIncomes(data.incomes, jy, jm);
     const income = incOcc.reduce((s, o) => s + Number(o.item.amount || 0), 0);
     const expMonth = (data.expenses || []).filter((e) => e.date && inMonth(e.date)).reduce((s, e) => s + Number(e.amount || 0), 0);
-    const instMonth = (data.installments || []).filter((i) => i.due_date && inMonth(i.due_date)).reduce((s, i) => s + Number(i.amount || 0), 0);
-    const spent = expMonth + instMonth;
+    // خریدهای انجام‌شده تاریخ ندارند؛ همه‌شان + همه اقساط پرداخت‌شده جزو هزینه‌ها حساب می‌شوند.
+    // اقساط پرداخت‌شده همین ماه قبلاً در instUnpaidMonth نیستند (فقط پرداخت‌نشده‌ها)، پس دوباره‌شماری نمی‌شود.
+    const shopItems = (data.shop && data.shop.items) || [];
+    const shopAmt = (it) => Number(it.paidAmount) || Number(it.price) || 0;
+    const boughtTotal = shopItems.filter((i) => i.status === "bought" && shopAmt(i) > 0).reduce((s, i) => s + shopAmt(i), 0);
+    const paidInstTotal = (data.installments || []).filter((i) => i.status === "paid").reduce((s, i) => s + Number(i.amount || 0), 0);
+    const instUnpaidMonth = (data.installments || []).filter((i) => i.due_date && inMonth(i.due_date) && i.status !== "paid").reduce((s, i) => s + Number(i.amount || 0), 0);
+    const expCard = expMonth + boughtTotal + paidInstTotal;
+    const spent = expCard + instUnpaidMonth;
     const left = income - spent;
     const pct = income > 0 ? Math.min(100, Math.round((spent / income) * 100)) : 0;
     const instUnpaid = (data.installments || []).filter((i) => i.status !== "paid").reduce((s, i) => s + Number(i.amount || 0), 0);
-    return { income, expMonth, instMonth, spent, left, pct, instUnpaid };
+    return { income, expMonth: expCard, instMonth: instUnpaidMonth, spent, left, pct, instUnpaid };
   }, [data, today]);
 
   const assetsTotal = useMemo(() => {
