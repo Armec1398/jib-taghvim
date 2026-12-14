@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, TextInput, FlatList, TouchableOpacity, ScrollView, RefreshControl, Alert } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { faNum, parsePrice } from "./theme";
+import { faNum, parsePrice, faDate } from "./theme";
 import { api, uid } from "./api";
 import { Empty, withApi, confirmDel, FieldModal, JalaliPicker, Dropdown, NumInput } from "./ui";
 import { todayGreg } from "./jdate";
@@ -36,16 +36,27 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
   const installments = data.installments || [];
   const groups = useMemo(() => [...new Set(expenses.map((e) => e.group_name || "").filter(Boolean))], [expenses]);
 
-  const expTotal = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
-  const expPaid = expenses.reduce((s, e) => s + Math.min(Number(e.paid_amount || 0), Number(e.amount || 0)), 0);
+  // خریدهای انجام‌شده (وضعیت «خرید شده» + قیمت) و اقساط پرداخت‌شده هم جزو هزینه‌ها حساب می‌شوند
+  const shopItems = (data.shop && data.shop.items) || [];
+  const shopAmt = (it) => Number(it.paidAmount) || Number(it.price) || 0;
+  const boughtItems = shopItems.filter((i) => i.status === "bought" && shopAmt(i) > 0);
+  const boughtTotal = boughtItems.reduce((s, i) => s + shopAmt(i), 0);
+  const paidInst = installments.filter((i) => i.status === "paid");
+  const paidInstTotal = paidInst.reduce((s, i) => s + Number(i.amount || 0), 0);
+
+  const expTotal = expenses.reduce((s, e) => s + Number(e.amount || 0), 0) + boughtTotal + paidInstTotal;
+  const expPaid = expenses.reduce((s, e) => s + Math.min(Number(e.paid_amount || 0), Number(e.amount || 0)), 0) + boughtTotal + paidInstTotal;
   const incTotal = incomes.reduce((s, i) => s + Number(i.amount || 0), 0);
   const instUnpaid = installments.filter((i) => i.status !== "paid").reduce((s, i) => s + Number(i.amount || 0), 0);
   const expPct = expTotal ? Math.round((expPaid / expTotal) * 100) : 0;
 
+  const shopDerived = boughtItems.map((i) => ({ ...i, _t: "shop", amount: shopAmt(i) }));
   let list = [];
   if (sub === "all" || sub === "exp") list = list.concat(expenses.map((e) => ({ ...e, _t: "exp" })));
+  if (sub === "all" || sub === "exp") list = list.concat(shopDerived);
   if (sub === "all" || sub === "inc") list = list.concat(incomes.map((e) => ({ ...e, _t: "inc" })));
   if (sub === "all" || sub === "inst") list = list.concat(installments.map((e) => ({ ...e, _t: "inst" })));
+  if (sub === "exp") list = list.concat(paidInst.map((e) => ({ ...e, _t: "inst" })));
   if (sub === "exp" && gfilter !== "all") list = list.filter((e) => (e.group_name || "") === gfilter);
   list.sort((a, b) => String(b.date || b.due_date || "").localeCompare(String(a.date || a.due_date || "")));
 
@@ -98,12 +109,13 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
     setModal({ type: it._t, ...it, amount: String(it.amount ?? ""), paid_amount: String(it.paid_amount ?? ""), paid_mode });
   };
 
-  const rowIcon = { exp: "🛍️", inc: "💰", inst: "🧾" };
+  const rowIcon = { exp: "🛍️", inc: "💰", inst: "🧾", shop: "🛒" };
   const rowAmt = (it) => it._t === "inc" ? `+${faNum(it.amount)}` : faNum(it._t === "exp" ? Number(it.amount) - Number(it.paid_amount || 0) : it.amount);
   const rowSub = (it) => it._t === "exp"
-    ? `${it.group_name ? `[${it.group_name}] ` : ""}${faNum(it.paid_amount || 0)} از ${faNum(it.amount)} پرداخت شده`
-    : it._t === "inc" ? `${it.repeat === "monthly" ? "ماهانه • " : ""}${it.date || ""}`
-    : `${it.method || "—"} • سررسید ${it.due_date || ""} • ${it.status === "paid" ? "پرداخت شده" : "پرداخت نشده"}`;
+    ? `${it.group_name ? `[${it.group_name}] ` : ""}${faNum(it.paid_amount || 0)} از ${faNum(it.amount)} پرداخت شده • ${faDate(it.date)}`
+    : it._t === "inc" ? `${it.repeat === "monthly" ? "ماهانه • " : ""}${faDate(it.date)}`
+    : it._t === "shop" ? `خرید انجام‌شده${it.store ? ` • ${it.store}` : ""}`
+    : `${it.method || "—"} • سررسید ${faDate(it.due_date)} • ${it.status === "paid" ? "پرداخت شده" : "پرداخت نشده"}`;
 
   return (
     <View style={{ flex: 1 }}>
@@ -172,6 +184,7 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
                 <Text style={styles.cardSub}>{rowSub(it)}</Text>
               </View>
               <Text style={[styles.fontBold, { color: it._t === "inc" ? T.success : T.text }]}>{rowAmt(it)}</Text>
+              {it._t !== "shop" ? (
               <View>
                 {it._t === "inst" && (
                   <TouchableOpacity onPress={() => toggleInst(it)} style={styles.miniBtn}><Text style={styles.miniTxt}>{it.status === "paid" ? "✅" : "⬜"}</Text></TouchableOpacity>
@@ -179,6 +192,7 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
                 <TouchableOpacity onPress={() => editItem(it)} style={styles.miniBtn}><Text style={styles.miniTxt}>✏️</Text></TouchableOpacity>
                 <TouchableOpacity onPress={() => remove(it)} style={styles.miniBtn}><Text style={styles.miniTxt}>🗑️</Text></TouchableOpacity>
               </View>
+              ) : null}
             </View>
           </View>
         ))}

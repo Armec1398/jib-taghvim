@@ -271,7 +271,7 @@ export default function App() {
       <View style={{ flex: 1 }}>
         {inMali ? (
           <MaliScreen T={T} styles={styles}
-            data={{ installments, methods, incomes, assets, expenses, prices }}
+            data={{ installments, methods, incomes, assets, expenses, prices, shop: db }}
             finance={finance} overall={overall} reload={reloadAll} loading={loading} initialTab={mali.initialTab} />
         ) : tab === "home" ? (
           <HomeTab T={T} styles={styles}

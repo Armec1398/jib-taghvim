@@ -1,7 +1,7 @@
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { addDaysGreg, todayGreg } from "./jdate";
-import { faNum } from "./theme";
+import { faNum, faDate } from "./theme";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: false, shouldSetBadge: false }),
@@ -55,17 +55,17 @@ export async function rescheduleAll(allData, cfg) {
   for (const it of installments || []) {
     if (it.status === "paid" || !it.due_date) continue;
     const d = addDaysGreg(it.due_date, -cfg.days);
-    if (d >= today) push(d, "یادآور قسط", `${it.title} — ${faNum(it.amount || 0)} تومان (سررسید ${it.due_date})`);
+    if (d >= today) push(d, "یادآور قسط", `${it.title} — ${faNum(it.amount || 0)} تومان (سررسید ${faDate(it.due_date)})`);
   }
   for (const it of incomes || []) {
     if (!it.date || it.date < today) continue;
     const d = addDaysGreg(it.date, -cfg.days);
-    if (d >= today) push(d, "یادآور درآمد", `${it.title} — ${faNum(it.amount || 0)} تومان`);
+    if (d >= today) push(d, "یادآور درآمد", `${it.title} — ${faNum(it.amount || 0)} تومان (${faDate(it.date)})`);
   }
   for (const it of expenses || []) {
     if (!it.date || it.date < today) continue;
     const d = addDaysGreg(it.date, -cfg.days);
-    if (d >= today) push(d, "یادآور خرج", `${it.title} — ${faNum(it.amount || 0)} تومان`);
+    if (d >= today) push(d, "یادآور خرج", `${it.title} — ${faNum(it.amount || 0)} تومان (${faDate(it.date)})`);
   }
   jobs.sort((a, b) => String(a.date).localeCompare(String(b.date)));
   let n = 0;
