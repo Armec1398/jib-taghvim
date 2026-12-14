@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Ashiane Sync
  * Description: REST API for the Ashiane app: auth + shared lists + installments, incomes, assets, expenses, methods, prices.
- * Version: 1.2.0
+ * Version: 1.3.4
  * Requires at least: 6.0
  */
 
