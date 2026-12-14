@@ -53,7 +53,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 90 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
-      <View style={[styles.card, { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" }]}>
+      <View style={[styles.card, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}>
         <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} style={{ minWidth: 48, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
           <Text style={[styles.font, { fontSize: 26, color: T.gilasi }]}>›</Text>
         </TouchableOpacity>
@@ -95,7 +95,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
         })}
       </View>
 
-      <View style={{ flexDirection: "row-reverse", gap: 12, marginTop: 10, paddingHorizontal: 4, flexWrap: "wrap" }}>
+      <View style={{ flexDirection: "row", gap: 12, marginTop: 10, paddingHorizontal: 4, flexWrap: "wrap" }}>
         <Text style={styles.font}>🔴 قسط</Text>
         <Text style={styles.font}>🟢 درآمد</Text>
         <Text style={styles.font}>🟠 خرج</Text>

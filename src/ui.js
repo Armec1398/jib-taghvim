@@ -115,7 +115,7 @@ export function Dropdown({ styles, T, value, options, onPick, placeholder, allow
   const label = (options || []).find((o) => o.v === value)?.l || value || placeholder || "انتخاب کن";
   return (
     <View>
-      <TouchableOpacity onPress={() => setOpen(!open)} style={[styles.input, { flexDirection: "row-reverse", direction: "rtl", justifyContent: "space-between", alignItems: "center" }]}>
+      <TouchableOpacity onPress={() => setOpen(!open)} style={[styles.input, { flexDirection: "row", direction: "rtl", justifyContent: "space-between", alignItems: "center" }]}>
         <Text style={{ flex: 1, color: value ? T.text : T.muted, fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" }}>{label}</Text>
         <Text style={{ color: T.muted }}>{open ? "▴" : "▾"}</Text>
       </TouchableOpacity>
@@ -130,7 +130,7 @@ export function Dropdown({ styles, T, value, options, onPick, placeholder, allow
             ))}
           </ScrollView>
           {allowCustom && (
-            <View style={{ flexDirection: "row-reverse", direction: "rtl", gap: 8, padding: 8 }}>
+            <View style={{ flexDirection: "row", direction: "rtl", gap: 8, padding: 8 }}>
               <TextInput value={custom} onChangeText={setCustom} placeholder={customLabel || "مورد جدید..."}
                 style={[styles.input, { flex: 1 }]} placeholderTextColor={T.muted} />
               <TouchableOpacity onPress={() => { if (custom.trim()) { onPick(custom.trim()); setCustom(""); setOpen(false); } }} style={[styles.btnMain, { flex: 0, paddingHorizontal: 18 }]}>
@@ -159,13 +159,13 @@ export function JalaliPicker({ styles, T, value, onChange, placeholder }) {
   const selJ = (() => { try { return gregToJalali(value); } catch { return null; } })();
   return (
     <View>
-      <TouchableOpacity onPress={openIt} style={[styles.input, { flexDirection: "row-reverse", direction: "rtl", justifyContent: "space-between", alignItems: "center" }]}>
+      <TouchableOpacity onPress={openIt} style={[styles.input, { flexDirection: "row", direction: "rtl", justifyContent: "space-between", alignItems: "center" }]}>
         <Text style={{ flex: 1, color: value ? T.text : T.muted, fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" }}>{value ? faDate(value) : (placeholder || "انتخاب تاریخ")}</Text>
         <Text style={{ color: T.muted }}>📅</Text>
       </TouchableOpacity>
       {open && (
         <View style={[styles.calGrid, { marginTop: 6 }]}>
-          <View style={{ flexDirection: "row-reverse", direction: "rtl", justifyContent: "space-between", alignItems: "center", width: "100%", paddingVertical: 4 }}>
+          <View style={{ flexDirection: "row", direction: "rtl", justifyContent: "space-between", alignItems: "center", width: "100%", paddingVertical: 4 }}>
             <TouchableOpacity onPress={() => { const n = jm === 1 ? [jy - 1, 12] : [jy, jm - 1]; setJy(n[0]); setJm(n[1]); }} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} style={{ minWidth: 48, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Text style={[styles.font, { fontSize: 26, color: T.gilasi }]}>›</Text></TouchableOpacity>
             <Text style={[styles.cardTitle, { fontSize: 16, textAlign: "center" }]}>{JMONTHS[jm - 1]} {String(jy)}</Text>
             <TouchableOpacity onPress={() => { const n = jm === 12 ? [jy + 1, 1] : [jy, jm + 1]; setJy(n[0]); setJm(n[1]); }} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} style={{ minWidth: 48, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Text style={[styles.font, { fontSize: 26, color: T.gilasi }]}>‹</Text></TouchableOpacity>
