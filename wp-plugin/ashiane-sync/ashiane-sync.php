@@ -1,15 +1,15 @@
 <?php
 /**
- * Plugin Name: Ashiane Sync
- * Description: REST API for the Ashiane app: auth + shared lists + installments, incomes, assets, expenses, methods, prices.
- * Version: 1.3.4
+ * Plugin Name: Boghche Sync
+ * Description: REST API for the Boghche app: auth + shared lists + installments, incomes, assets, expenses, methods, prices.
+ * Version: 1.3.5
  * Requires at least: 6.0
  */
 
 defined('ABSPATH') || exit;
 
-define('ASH_SYNC_VERSION', '1.3.4');
-define('ASH_APP_NAME', 'ashiane-app');
+define('ASH_SYNC_VERSION', '1.3.5');
+define('ASH_APP_NAME', 'boghche-app');
 
 function ash_sync_tables() {
     global $wpdb;
@@ -214,7 +214,7 @@ function ash_smtp_config($m) {
     $m->SMTPAutoTLS = false;
 }
 add_filter('wp_mail_from', function () { return 'noreply@mrezaarmanian.ir'; });
-add_filter('wp_mail_from_name', function () { return 'Ashiane'; });
+add_filter('wp_mail_from_name', function () { return 'Boghche'; });
 
 // ---- shared-list CRUD (same shape as before, ash_ tables) ----
 function ash_sync_state() {

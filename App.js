@@ -199,7 +199,7 @@ export default function App() {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={T.gilasi} />
-        <Text style={styles.font}>در حال بارگذاری آشیانه...</Text>
+        <Text style={styles.font}>در حال بارگذاری بقچه...</Text>
       </View>
     );
   }

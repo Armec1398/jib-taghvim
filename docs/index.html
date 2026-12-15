@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>آشیانه — لیست خرید</title>
+<title>بقچه — لیست خرید</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5C0811">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
@@ -50,7 +50,7 @@ img.big{width:100%;border-radius:14px;margin:8px 0}
 <header>
   <div class="hrow">
     <button class="hbtn" id="backBtn" style="visibility:hidden">برگشت ›</button>
-    <h1 id="title">لیست خرید آشیانه</h1>
+    <h1 id="title">لیست خرید بقچه</h1>
     <div><button class="hbtn" id="finBtn">💰 مالی</button> <button class="hbtn" id="backupBtn">📤</button></div>
   </div>
   <div class="fstrip" id="fstrip"></div>
@@ -61,7 +61,7 @@ img.big{width:100%;border-radius:14px;margin:8px 0}
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 
 <script>
-const KEY="ashiane-v1";
+const KEY="boghche-v1";
 const P={essential:["ضروری","#A4133C","#FBDCE5"],normal:["عادی","#9A5B3C","#FFEEDD"],unimportant:["مهم نیست","#8A8A8A","#F1F1F1"]};
 const S={not_bought:["خرید نشده","#8A8A8A","#F1F1F1"],buying:["در حال خرید","#B7791F","#FFF3D6"],bought:["خرید شده","#1B7A6E","#D9F2EE"]};
 const M={cash:"نقد",check:"چکی",snapppay:"اسنپ‌پی",digipay:"دیجی‌پی"};
@@ -96,7 +96,7 @@ function render(){
 }
 function viewHome(){
   const q=$("search").value.trim();
-  $("title").textContent="لیست خرید آشیانه";
+  $("title").textContent="لیست خرید بقچه";
   const cats=db.categories.filter(c=>!q||c.name.includes(q));
   main.innerHTML=(cats.length?"":`<div class="empty">هنوز دسته‌ای نداری.<br>با دکمه + بساز: مثلاً «آشپزخانه».</div>`)+cats.map(c=>{
     const n=db.subs.filter(s=>s.categoryId===c.id).length;
@@ -226,7 +226,7 @@ $("finBtn").onclick=()=>{nav={screen:"finance"};render();};
 $("search").oninput=render;
 $("backupBtn").onclick=()=>{
   open(`<div class="tt">بکاپ</div><div class="hint">فایل JSON همه داده‌هاست. نگهش دار؛ با «ورود بکاپ» می‌تونی برگردونی.</div><div class="btnrow"><button class="btn ghost" id="b_imp">📥 ورود بکاپ</button><button class="btn main" id="b_exp">📤 دانلود بکاپ</button></div><input type="file" id="b_file" accept="application/json" style="display:none"><div class="btnrow"><button class="btn ghost" onclick="close()">بستن</button></div>`);
-  $("b_exp").onclick=()=>{const blob=new Blob([JSON.stringify(db)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ashiane-backup.json";a.click();};
+  $("b_exp").onclick=()=>{const blob=new Blob([JSON.stringify(db)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="boghche-backup.json";a.click();};
   $("b_imp").onclick=()=>$("b_file").click();
   $("b_file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);db={categories:d.categories||[],subs:d.subs||[],items:d.items||[]};save();close();nav={screen:"home"};render();alert("بکاپ برگشت.");}catch{alert("فایل معتبر نیست.");}};r.readAsText(f);};
 };

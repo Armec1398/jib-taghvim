@@ -58,7 +58,7 @@ export default function AuthScreen({ T, styles, onDone }) {
 
   return (
     <View style={styles.center}>
-      <Text style={[styles.font, { fontSize: 22, fontFamily: "Vazirmatn_700Bold", color: T.gilasi }]}>آشیانه</Text>
+      <Text style={[styles.font, { fontSize: 22, fontFamily: "Vazirmatn_700Bold", color: T.gilasi }]}>بقچه</Text>
       <Text style={[styles.font, { marginTop: 6 }]}>لیست خرید و مدیریت مالی خانواده</Text>
       <View style={{ flexDirection: "row", direction: "rtl", gap: 6, marginTop: 16 }}>
         {[["login", "ورود"], ["forgot", "فراموشی رمز"]].map(([k, l]) => (

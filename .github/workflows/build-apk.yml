@@ -74,5 +74,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: ashiane-release-apk
+          name: boghche-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk

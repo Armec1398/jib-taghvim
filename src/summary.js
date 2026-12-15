@@ -1,4 +1,4 @@
-import { faNum } from "./theme";
+import { faNum, faToman } from "./theme";
 import { todayGreg } from "./jdate";
 
 export function calcFinance(items) {
@@ -22,7 +22,7 @@ export function summaryText(dbState, installments) {
   const today = todayGreg();
   const dueToday = (installments || []).filter((i) => i.due_date === today && i.status !== "paid");
   const dueSum = dueToday.reduce((s, i) => s + Number(i.amount || 0), 0);
-  let s = `مانده خرید: ${faNum(f.remain)} تومان • ${faNum(essential)} ضروری مانده`;
-  if (dueToday.length) s += ` • امروز ${faNum(dueToday.length)} قسط (${faNum(dueSum)} تومان)`;
+  let s = `مانده خرید: ${faToman(f.remain)} • ${faNum(essential)} ضروری مانده`;
+  if (dueToday.length) s += ` • امروز ${faNum(dueToday.length)} قسط (${faToman(dueSum)})`;
   return s;
 }

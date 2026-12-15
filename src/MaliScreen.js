@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, TextInput, FlatList, TouchableOpacity, ScrollView, RefreshControl, Alert } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { faNum, parsePrice, faDate } from "./theme";
+import { faNum, faToman, parsePrice, faDate } from "./theme";
 import { api, uid } from "./api";
 import { Empty, withApi, confirmDel, FieldModal, JalaliPicker, Dropdown, NumInput } from "./ui";
 import { todayGreg } from "./jdate";
@@ -79,6 +79,10 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
       if (!modal.date) return Alert.alert("خطا", "تاریخ را انتخاب کن.");
       const obj = { title: t, amount: parsePrice(modal.amount), date: modal.date, repeat: modal.repeat || "none", repeat_until: modal.repeat === "monthly" ? (modal.repeat_until || null) : null, note: modal.note || "" };
       ok = modal.id ? await withApi(() => api.updateIncome(modal.id, obj), reload) : await withApi(() => api.addIncome({ id: uid(), ...obj }), reload);
+    } else if (modal.type === "shop") {
+      if (!modal.id) return Alert.alert("خطا", "مورد یافت نشد.");
+      const obj = { name: t, price: parsePrice(modal.amount), store: (modal.store || "").trim(), boughtDate: modal.date || todayGreg(), note: modal.note || "" };
+      ok = await withApi(() => api.updateItem(modal.id, obj), reload);
     } else {
       if (!modal.due_date) return Alert.alert("خطا", "تاریخ سررسید را انتخاب کن.");
       const obj = { title: t, amount: parsePrice(modal.amount), method: (modal.method || "").trim(), due_date: modal.due_date, status: modal.status || "pending", note: modal.note || "" };
@@ -88,8 +92,9 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
   };
 
   const remove = (it) => {
-    const acts = { exp: () => api.deleteExpense(it.id), inc: () => api.deleteIncome(it.id), inst: () => api.deleteInstallment(it.id) };
-    confirmDel("حذف", `"${it.title}" حذف شود؟`, () => withApi(acts[it._t], reload));
+    const acts = { exp: () => api.deleteExpense(it.id), inc: () => api.deleteIncome(it.id), inst: () => api.deleteInstallment(it.id), shop: () => api.deleteItem(it.id) };
+    const msg = it._t === "shop" ? `"${it.title}" حذف شود؟ (از جهیزیه هم حذف می‌شود)` : `"${it.title}" حذف شود؟`;
+    confirmDel("حذف", msg, () => withApi(acts[it._t], reload));
   };
   const toggleInst = (it) => withApi(() => api.updateInstallment(it.id, { status: it.status === "paid" ? "pending" : "paid" }), reload);
 
@@ -103,6 +108,10 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
   };
 
   const editItem = (it) => {
+    if (it._t === "shop") {
+      setModal({ type: "shop", id: it.id, title: it.title || it.name || "", amount: String(it.price ?? ""), store: it.store || "", note: it.note || "", date: it.boughtDate || it.bought_date || it.date || todayGreg() });
+      return;
+    }
     const paid_mode = it._t === "exp"
       ? (Number(it.paid_amount || 0) >= Number(it.amount || 0) && Number(it.amount || 0) > 0 ? "full" : Number(it.paid_amount || 0) > 0 ? "part" : "none")
       : undefined;
@@ -137,7 +146,7 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
         {(sub === "all" || sub === "exp") && (
           <View style={styles.sumCard}>
             <Text style={styles.sumTitle}>مجموع هزینه‌ها</Text>
-            <Donut T={T} styles={styles} pct={expPct} centerTop={`${faNum(expTotal)} تومان`} centerBottom={`${faNum(expPct)}٪ پرداخت شده`} />
+            <Donut T={T} styles={styles} pct={expPct} centerTop={`${faToman(expTotal)}`} centerBottom={`${faNum(expPct)}٪ پرداخت شده`} />
             {sub === "exp" && (
               <View style={{ flexDirection: "row", direction: "rtl", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
                 <TouchableOpacity onPress={() => setGfilter("all")} style={[styles.chip, gfilter === "all" && styles.chipOn]}>
@@ -155,7 +164,7 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
 
         {sub === "inst" && (
           <View style={styles.sumCard}>
-            <View style={styles.sumRow}><Text style={styles.font}>مانده اقساط</Text><Text style={[styles.fontBold, { color: T.gilasi }]}>{faNum(instUnpaid)} تومان</Text></View>
+            <View style={styles.sumRow}><Text style={styles.font}>مانده اقساط</Text><Text style={[styles.fontBold, { color: T.gilasi }]}>{faToman(instUnpaid)}</Text></View>
             <Text style={styles.lbl}>روش‌های پرداخت</Text>
             <View style={{ flexDirection: "row", direction: "rtl", gap: 6, flexWrap: "wrap" }}>
               {(data.methods || []).map((m) => (
@@ -184,7 +193,6 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
                 <Text style={styles.cardSub}>{rowSub(it)}</Text>
               </View>
               <Text style={[styles.fontBold, { color: it._t === "inc" ? T.success : T.text }]}>{rowAmt(it)}</Text>
-              {it._t !== "shop" ? (
               <View>
                 {it._t === "inst" && (
                   <TouchableOpacity onPress={() => toggleInst(it)} style={styles.miniBtn}><Text style={styles.miniTxt}>{it.status === "paid" ? "✅" : "⬜"}</Text></TouchableOpacity>
@@ -192,7 +200,6 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
                 <TouchableOpacity onPress={() => editItem(it)} style={styles.miniBtn}><Text style={styles.miniTxt}>✏️</Text></TouchableOpacity>
                 <TouchableOpacity onPress={() => remove(it)} style={styles.miniBtn}><Text style={styles.miniTxt}>🗑️</Text></TouchableOpacity>
               </View>
-              ) : null}
             </View>
           </View>
         ))}
@@ -203,7 +210,7 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
       </TouchableOpacity>
 
       <FieldModal styles={styles} visible={!!modal}
-        title={(modal?.id ? "ویرایش " : modal?.type === "inc" ? "درآمد جدید" : modal?.type === "inst" ? "قسط جدید" : "هزینه جدید")}
+        title={modal?.type === "shop" ? "ویرایش خرید جهیزیه" : (modal?.id ? "ویرایش " : modal?.type === "inc" ? "درآمد جدید" : modal?.type === "inst" ? "قسط جدید" : "هزینه جدید")}
         onCancel={() => setModal(null)} onSave={save}>
         <ScrollView>
           <Text style={styles.lbl}>عنوان *</Text>
@@ -262,6 +269,16 @@ export default function MaliScreen({ T, styles, data, reload, loading, initialTa
               <Dropdown styles={styles} T={T} value={modal?.status || "pending"} placeholder="وضعیت"
                 options={[{ v: "pending", l: "پرداخت نشده" }, { v: "paid", l: "پرداخت شده" }]}
                 onPick={(v) => setModal({ ...modal, status: v })} />
+            </View>
+          )}
+          {modal?.type === "shop" && (
+            <View>
+              <Text style={styles.lbl}>قیمت (تومان)</Text>
+              <NumInput styles={styles} T={T} value={modal?.amount} onChange={(t) => setModal({ ...modal, amount: t })} placeholder="۰" />
+              <Text style={styles.lbl}>فروشگاه</Text>
+              <TextInput value={modal?.store || ""} onChangeText={(t) => setModal({ ...modal, store: t })} placeholder="دیجی‌کالا" style={styles.input} placeholderTextColor={T.muted} />
+              <Text style={styles.lbl}>تاریخ خرید (شمسی)</Text>
+              <JalaliPicker styles={styles} T={T} value={modal?.date} onChange={(g) => setModal({ ...modal, date: g })} />
             </View>
           )}
           <Text style={styles.lbl}>یادداشت</Text>

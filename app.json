@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Ashiane",
-    "slug": "ashiane",
+    "name": "Boghche",
+    "slug": "boghche",
     "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": "ashiane",
+    "scheme": "boghche",
     "userInterfaceStyle": "light",
     "splash": {
       "image": "./assets/splash.png",
@@ -15,14 +15,14 @@
     "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.armec.ashiane"
+      "bundleIdentifier": "com.armec.boghche"
     },
     "android": {
-      "package": "com.armec.ashiane",
+      "package": "com.armec.boghche",
       "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFF8F0"
+        "backgroundColor": "#ffbeca"
       }
     },
     "plugins": [

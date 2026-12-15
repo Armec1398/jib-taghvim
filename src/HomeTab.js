@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, ScrollView, RefreshControl, Switch, Alert } from "react-native";
-import { faNum, faMonthYear } from "./theme";
+import { faNum, faToman, faMonthYear, faDate } from "./theme";
 import { toJalaali } from "jalaali-js";
 import { todayJalali, gregToJalali, jalaliToGreg, addDaysGreg, diffDaysGreg, addMonthsGreg, expandIncomes } from "./jdate";
 import { assetValue } from "./AssetsTab";
@@ -136,6 +136,17 @@ export default function HomeTab({ T, styles, data, reload, loading, goTab, openM
   };
   const selJ = (() => { try { return gregToJalali(sel); } catch { return today; } })();
 
+  const selEvents = useMemo(() => {
+    let jj;
+    try { jj = gregToJalali(sel); } catch { return { inst: [], inc: [], exp: [] }; }
+    const occ = expandIncomes(data.incomes, jj.jy, jj.jm).filter((o) => o.date === sel).map((o) => o.item);
+    return {
+      inst: (data.installments || []).filter((i) => i.due_date === sel),
+      inc: occ,
+      exp: (data.expenses || []).filter((e) => e.date === sel),
+    };
+  }, [data, sel]);
+
   const cards = [
     { k: "assets", icon: "💎", label: "دارایی‌ها", val: faNum(Math.round(assetsTotal / 1000000)) + " میلیون", sub: "تومان", onPress: () => goTab("assets") },
     { k: "inst", icon: "🧾", label: "اقساط باقی‌مانده", val: faNum(Math.round(m.instUnpaid / 1000000)) + " میلیون", sub: "تومان", onPress: () => openMali("inst") },
@@ -162,7 +173,7 @@ export default function HomeTab({ T, styles, data, reload, loading, goTab, openM
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
         <View style={styles.budgetCard}>
           <Text style={styles.budgetTxt}>مانده بودجه ماهانه</Text>
-          <Text style={styles.budgetNum}>{faNum(Math.round(m.left))} تومان</Text>
+          <Text style={styles.budgetNum}>{faToman(Math.round(m.left))}</Text>
           <View style={styles.budgetBar}><View style={[styles.budgetFg, { width: `${m.pct}%` }]} /></View>
           <Text style={[styles.budgetTxt, { marginTop: 6 }]}>{faNum(m.pct)}٪ مصرف شده</Text>
         </View>
@@ -210,6 +221,43 @@ export default function HomeTab({ T, styles, data, reload, loading, goTab, openM
             <Text style={styles.font}>🟠 خرج</Text>
             <Text style={styles.font}>⚪️ بدون رویداد</Text>
           </View>
+        </View>
+
+        <View style={styles.sumCard}>
+          <Text style={styles.sumTitle}>رویدادهای {faDate(sel)}</Text>
+          {selEvents.inst.length === 0 && selEvents.inc.length === 0 && selEvents.exp.length === 0 && (
+            <Text style={[styles.font, { textAlign: "right", alignSelf: "flex-start" }]}>چیزی برای این روز نیست.</Text>
+          )}
+          {selEvents.inst.map((it) => (
+            <View key={"hi" + it.id} style={styles.sumRow}>
+              <Text style={{ fontSize: 24 }}>🧾</Text>
+              <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
+                <Text style={styles.cardTitle}>قسط {it.title}</Text>
+                <Text style={styles.cardSub}>{it.method || "—"} • {it.status === "paid" ? "پرداخت شده" : "پرداخت نشده"}</Text>
+              </View>
+              <Text style={styles.fontBold}>{faToman(it.amount)}</Text>
+            </View>
+          ))}
+          {selEvents.exp.map((it) => (
+            <View key={"he" + it.id} style={styles.sumRow}>
+              <Text style={{ fontSize: 24 }}>💍</Text>
+              <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
+                <Text style={styles.cardTitle}>{it.title}</Text>
+                <Text style={styles.cardSub}>{it.group_name || "خرج"}</Text>
+              </View>
+              <Text style={styles.fontBold}>{faToman(it.amount)}</Text>
+            </View>
+          ))}
+          {selEvents.inc.map((it) => (
+            <View key={"hn" + it.id} style={styles.sumRow}>
+              <Text style={{ fontSize: 24 }}>💰</Text>
+              <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
+                <Text style={styles.cardTitle}>{it.title}</Text>
+                <Text style={styles.cardSub}>درآمد{it.repeat === "monthly" ? " ماهانه" : ""}</Text>
+              </View>
+              <Text style={[styles.fontBold, { color: T.success }]}>{faToman(it.amount)}</Text>
+            </View>
+          ))}
         </View>
       </ScrollView>
     </View>

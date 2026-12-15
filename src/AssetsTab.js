@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, TextInput, FlatList, TouchableOpacity, RefreshControl, Alert } from "react-native";
-import { faNum, KIND_LABELS, KIND_ICON, KIND_UNITS } from "./theme";
+import { faNum, faToman, KIND_LABELS, KIND_ICON, KIND_UNITS } from "./theme";
 import { api, uid } from "./api";
 import { Empty, FAB, withApi, confirmDel, FieldModal, Dropdown, NumInput, parseNum } from "./ui";
 import { todayGreg } from "./jdate";
@@ -96,7 +96,7 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
         ListHeaderComponent={
           <View style={[styles.sumCard, { alignItems: "center" }]}>
             <Text style={styles.sumTitle}>ارزش کل دارایی‌ها</Text>
-            <Text style={[styles.fontBold, { fontSize: 22, color: T.success }]}>{faNum(Math.round(total))} تومان</Text>
+            <Text style={[styles.fontBold, { fontSize: 22, color: T.success }]}>{faToman(Math.round(total))}</Text>
           </View>
         }
         ListEmptyComponent={<Empty styles={styles} text="دارایی ثبت نشده. با + اضافه کن." />}
@@ -110,7 +110,7 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
               <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
                 <Text style={styles.cardTitle}>{item.title}</Text>
                 <Text style={styles.cardSub}>{KIND_LABELS[item.kind] || item.kind} • مقدار: {faNum(item.qty)} {unitLabelOf(item)}{item.note ? ` • ${item.note}` : ""}</Text>
-                <Text style={[styles.cardSub, { color: T.success, fontFamily: "Vazirmatn_700Bold" }]}>ارزش: {v ? faNum(Math.round(v)) + " تومان" : "—"}</Text>
+                <Text style={[styles.cardSub, { color: T.success, fontFamily: "Vazirmatn_700Bold" }]}>ارزش: {v ? faToman(Math.round(v)) : "—"}</Text>
               </View>
               <View>
                 <TouchableOpacity onPress={() => setModal({ ...item, qty: String(item.qty ?? ""), value_toman: item.value_toman ?? "" })} style={styles.miniBtn}><Text style={styles.miniTxt}>✏️</Text></TouchableOpacity>

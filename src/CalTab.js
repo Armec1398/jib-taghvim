@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, TouchableOpacity, ScrollView, RefreshControl } from "react-native";
 import { toJalaali } from "jalaali-js";
-import { faNum, faDate } from "./theme";
+import { faNum, faToman, faDate } from "./theme";
 import { withApi, confirmDel } from "./ui";
 import { api } from "./api";
 import { todayJalali, jalaliMonthLengthJy, monthStartOffset, jalaliToGreg, faJMonth, faJFull, expandIncomes } from "./jdate";
@@ -114,7 +114,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
                 <Text style={styles.cardTitle}>قسط {it.title}</Text>
                 <Text style={styles.cardSub}>{it.method || "—"} • {relDay(it.due_date, todayStr)}</Text>
               </View>
-              <Text style={styles.fontBold}>{faNum(it.amount)} تومان</Text>
+              <Text style={styles.fontBold}>{faToman(it.amount)}</Text>
               <TouchableOpacity onPress={() => toggleInst(it)} style={styles.miniBtn}><Text style={styles.miniTxt}>{it.status === "paid" ? "✅" : "⬜"}</Text></TouchableOpacity>
             </View>
           ))}
@@ -125,7 +125,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
                 <Text style={styles.cardTitle}>{it.title}</Text>
                 <Text style={styles.cardSub}>{it.group_name || "خرج"} • {relDay(it.date, todayStr)}</Text>
               </View>
-              <Text style={styles.fontBold}>{faNum(it.amount)} تومان</Text>
+              <Text style={styles.fontBold}>{faToman(it.amount)}</Text>
             </View>
           ))}
           {selItems.inc.map((it) => (
@@ -135,7 +135,7 @@ export default function CalTab({ T, styles, data, reload, loading }) {
                 <Text style={styles.cardTitle}>{it.title}</Text>
                 <Text style={styles.cardSub}>درآمد{it.repeat === "monthly" ? " ماهانه" : ""}</Text>
               </View>
-              <Text style={[styles.fontBold, { color: T.success }]}>{faNum(it.amount)} تومان</Text>
+              <Text style={[styles.fontBold, { color: T.success }]}>{faToman(it.amount)}</Text>
             </View>
           ))}
         </View>

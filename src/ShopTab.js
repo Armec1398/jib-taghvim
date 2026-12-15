@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, TextInput, FlatList, TouchableOpacity, Modal, Alert, Image, ScrollView, RefreshControl } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { PRIORITY, STATUS, PAY_METHOD, faNum, parsePrice } from "./theme";
+import { PRIORITY, STATUS, PAY_METHOD, faNum, faToman, parsePrice, faDate } from "./theme";
 import { api, uploadMedia, uid } from "./api";
 import { Empty, FAB, withApi, confirmDel, FieldModal, ModalShell, NumInput, JalaliPicker } from "./ui";
 import { todayGreg } from "./jdate";
@@ -77,9 +77,10 @@ export default function ShopTab({ T, styles, db, reload, loading, innerBackRef }
 }
 
 function SubList({ T, styles, db, catId, go, back, reload, loading }) {
-  const subs = db.subs.filter((s) => s.categoryId === catId);
+  const subs = db.subs.filter((s) => s.categoryId === catId && (!q || s.name.includes(q)));
   const catName = (db.categories.find((c) => c.id === catId) || {}).name || "";
   const [modal, setModal] = useState(null);
+  const [q, setQ] = useState("");
   const save = async () => {
     const name = (modal.name || "").trim();
     if (!name) return Alert.alert("خطا", "نام زیرمنو را وارد کن.");
@@ -94,6 +95,9 @@ function SubList({ T, styles, db, catId, go, back, reload, loading }) {
       <TouchableOpacity onPress={back} style={{ paddingHorizontal: 14, paddingTop: 8, width: "100%", direction: "rtl" }}>
         <Text style={[styles.font, { color: T.gilasi, textAlign: "right", writingDirection: "rtl", alignSelf: "flex-start" }]}>‹ برگشت ({catName})</Text>
       </TouchableOpacity>
+      <View style={{ padding: 14, paddingBottom: 0 }}>
+        <TextInput value={q} onChangeText={setQ} placeholder="جستجو در زیرمنوها..." placeholderTextColor={T.muted} style={styles.search} />
+      </View>
       <FlatList data={subs} keyExtractor={(x) => x.id} contentContainerStyle={{ padding: 14, paddingBottom: 90 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
         ListEmptyComponent={<Empty styles={styles} text="زیرمنویی نیست. با + بساز." />}
@@ -171,7 +175,7 @@ function ItemList({ T, styles, db, subId, subName, back, reload, loading, addNew
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.cardSub}>
-                  {item.store ? item.store + " • " : ""}{Number(item.price) ? faNum(item.price) + " تومان" : "بدون قیمت"}
+                  {item.store ? item.store + " • " : ""}{Number(item.price) ? faToman(item.price) : "بدون قیمت"}
                 </Text>
               </View>
               <View>
@@ -185,14 +189,29 @@ function ItemList({ T, styles, db, subId, subName, back, reload, loading, addNew
       <TouchableOpacity onPress={addNew} style={styles.fab}><Text style={styles.fabTxt}>+ افزودن کالا</Text></TouchableOpacity>
       <ModalShell styles={styles} visible={!!view} onClose={() => setView(null)} fade>
         <ScrollView>
-          {view?.photo ? <Image source={{ uri: view.photo }} style={{ width: "100%", height: 180, borderRadius: 14, marginBottom: 10 }} /> : null}
-          <Text style={styles.modalTitle}>{view?.name}</Text>
-          <Text style={styles.font}>فروشگاه: {view?.store || "—"}</Text>
-          <Text style={styles.font}>قیمت: {Number(view?.price) ? faNum(view.price) + " تومان" : "—"}</Text>
-          <Text style={styles.font}>پرداخت‌شده: {faNum(view?.paidAmount || 0)} تومان</Text>
-          <Text style={styles.font}>اولویت: {PRIORITY[view?.priority]?.label || "—"} • وضعیت: {STATUS[view?.status]?.label || "—"}</Text>
-          {view?.note ? <Text style={styles.font}>📝 {view.note}</Text> : null}
-          {view?.receipt ? <Image source={{ uri: view.receipt }} style={{ width: "100%", height: 220, borderRadius: 14, marginTop: 10 }} resizeMode="contain" /> : <Text style={styles.font}>🧾 رسیدی ثبت نشده</Text>}
+          <View style={styles.card}>
+            {view?.photo ? <Image source={{ uri: view.photo }} style={{ width: "100%", height: 180, borderRadius: 14, marginBottom: 10 }} /> : <View style={[styles.gridImg, styles.gridImgEmpty, { height: 120, marginBottom: 10 }]}><Text style={{ fontSize: 52 }}>🍲</Text></View>}
+            <Text style={styles.modalTitle}>{view?.name}</Text>
+            <View style={{ flexDirection: "row", direction: "rtl", gap: 6, flexWrap: "wrap" }}>
+              <View style={[styles.badge, { backgroundColor: (PRIORITY[view?.priority] || PRIORITY.normal).bg }]}><Text style={[styles.badgeTxt, { color: (PRIORITY[view?.priority] || PRIORITY.normal).color }]}>{(PRIORITY[view?.priority] || PRIORITY.normal).label}</Text></View>
+              <View style={[styles.badge, { backgroundColor: (STATUS[view?.status] || STATUS.not_bought).bg }]}><Text style={[styles.badgeTxt, { color: (STATUS[view?.status] || STATUS.not_bought).color }]}>{(STATUS[view?.status] || STATUS.not_bought).label}</Text></View>
+            </View>
+          </View>
+          <View style={styles.card}>
+            <View style={styles.sumRow}><Text style={styles.font}>فروشگاه</Text><Text style={styles.fontBold}>{view?.store || "—"}</Text></View>
+            <View style={styles.sumRow}><Text style={styles.font}>قیمت</Text><Text style={styles.fontBold}>{Number(view?.price) ? faToman(view.price) : "—"}</Text></View>
+            <View style={styles.sumRow}><Text style={styles.font}>پرداخت‌شده</Text><Text style={styles.fontBold}>{faToman(view?.paidAmount || 0)}</Text></View>
+            <View style={styles.sumRow}><Text style={styles.font}>تاریخ خرید</Text><Text style={styles.fontBold}>{view?.boughtDate || view?.bought_date ? faDate(view.boughtDate || view.bought_date) : "—"}</Text></View>
+            {view?.note ? <Text style={[styles.font, { marginTop: 8 }]}>📝 {view.note}</Text> : null}
+          </View>
+          <View style={styles.card}>
+            <Text style={styles.lbl}>رسید خرید</Text>
+            {view?.receipt ? <Image source={{ uri: view.receipt }} style={{ width: "100%", height: 220, borderRadius: 14, marginTop: 6 }} resizeMode="contain" /> : <Text style={styles.font}>🧾 رسیدی ثبت نشده</Text>}
+          </View>
+          <View style={styles.modalRow}>
+            <TouchableOpacity onPress={() => { setView(null); edit(view); }} style={[styles.btnMain, { flex: 1 }]}><Text style={styles.btnMainTxt}>✏️ ویرایش</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => { setView(null); remove(view.id); }} style={[styles.btnGhost, { flex: 1 }]}><Text style={styles.btnGhostTxt}>🗑️ حذف</Text></TouchableOpacity>
+          </View>
         </ScrollView>
       </ModalShell>
     </View>

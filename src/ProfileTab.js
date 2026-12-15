@@ -54,7 +54,7 @@ export default function ProfileTab({ T, styles, username, allData, reloadAll, on
         expenses: await api.expenses(),
         prices: await api.prices(),
       };
-      const path = FileSystem.documentDirectory + "ashiane-backup.json";
+      const path = FileSystem.documentDirectory + "boghche-backup.json";
       await FileSystem.writeAsStringAsync(path, JSON.stringify(all, null, 2));
       if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(path);
       else Alert.alert("انجام شد", "فایل بکاپ ساخته شد.");
@@ -211,9 +211,9 @@ export default function ProfileTab({ T, styles, username, allData, reloadAll, on
         </ModalShell>
 
         <ModalShell styles={styles} visible={showAbout} onClose={() => setShowAbout(false)}>
-          <Text style={styles.modalTitle}>درباره آشیانه</Text>
+          <Text style={styles.modalTitle}>درباره بقچه</Text>
           <Text style={[styles.font, { textAlign: "center", lineHeight: 26 }]}>
-            آشیانه — خانه‌ی رویاهامون{"\n"}با برنامه‌ریزی، آینده قشنگ‌تری بسازیم.{"\n\n"}با عشق، برای زندگی بهتر 💗
+            بقچه — خانه‌ی رویاهامون{"\n"}با برنامه‌ریزی، آینده قشنگ‌تری بسازیم.{"\n\n"}با عشق، برای زندگی بهتر 💗
           </Text>
         </ModalShell>
       </ScrollView>

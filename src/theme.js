@@ -97,6 +97,9 @@ export const faDigits = (n) => {
   return String(Math.trunc(Number(n))).replace(/[0-9]/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 };
 
+// مبلغ + تومان با ایزوله راست‌به‌چپ تا ترتیب در همه گوشی‌ها درست بماند
+export const faToman = (n) => String.fromCharCode(0x2067) + faNum(n) + " تومان" + String.fromCharCode(0x2069);
+
 export const parsePrice = (s) => {
   if (typeof s === "number") return s;
   if (!s) return 0;

@@ -28,7 +28,7 @@ export async function setBioEnabled(v) {
 export async function bioAuth() {
   try {
     const r = await LocalAuthentication.authenticateAsync({
-      promptMessage: "ورود به آشیانه",
+      promptMessage: "ورود به بقچه",
       cancelLabel: "انصراف",
       disableDeviceFallback: false,
     });
