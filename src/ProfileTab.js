@@ -212,7 +212,7 @@ export default function ProfileTab({ T, styles, username, allData, reloadAll, on
 
         <ModalShell styles={styles} visible={showAbout} onClose={() => setShowAbout(false)}>
           <Text style={styles.modalTitle}>درباره بقچه</Text>
-          <Text style={[styles.font, { textAlign: "center", lineHeight: 26 }]}>
+          <Text style={[styles.font, { textAlign: "right", lineHeight: 26, alignSelf: "flex-start" }]}>
             بقچه — خانه‌ی رویاهامون{"\n"}با برنامه‌ریزی، آینده قشنگ‌تری بسازیم.{"\n\n"}با عشق، برای زندگی بهتر 💗
           </Text>
         </ModalShell>
