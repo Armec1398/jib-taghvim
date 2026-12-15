@@ -27,15 +27,22 @@ jobs:
           npx expo --version
       - name: Prebuild
         run: npx expo prebuild --platform android --clean
-      - name: Add Maven mirror (Maven Central 429 workaround)
+      - name: Patch settings.gradle (remove foojay 429 source + mirror)
         run: |
           python3 - <<'PYEOF'
           p = "android/settings.gradle"
           s = open(p, encoding="utf-8").read()
-          block = 'pluginManagement {\n    repositories {\n        maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        gradlePluginPortal()\n    }\n'
-          assert "pluginManagement {" in s, "settings.gradle anchor missing"
-          open(p, "w", encoding="utf-8").write(s.replace("pluginManagement {", block, 1))
-          print("settings.gradle patched with Google Maven mirror")
+          lines = s.splitlines()
+          # 1. Remove foojay-resolver plugin line: it needs gson from Maven Central and triggers the 429.
+          # We already have JDK 17 from setup-java, so toolchain auto-provision is not needed.
+          lines = [l for l in lines if "foojay-resolver" not in l]
+          s = "\n".join(lines)
+          # 2. Prefer Google's Maven Central mirror before mavenCentral() everywhere.
+          mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }'
+          s = s.replace("mavenCentral()", mirror + "\nmavenCentral()")
+          open(p, "w", encoding="utf-8").write(s)
+          print("foojay removed, mirror added")
+          print(open(p, encoding="utf-8").read()[:1500])
           PYEOF
           mkdir -p ~/.gradle
           cat > ~/.gradle/init.gradle <<'GEOF'
@@ -56,6 +63,9 @@ jobs:
           }
           GEOF
           echo "init.gradle written"
+          # 3. Do not let Gradle try to download another JDK (that also hits the network).
+          printf '\norg.gradle.java.installations.auto-download=false\norg.gradle.java.installations.auto-detect=true\n' >> android/gradle.properties
+          echo "gradle.properties patched"
       - name: Verify Kotlin pin
         run: |
           grep -H "android.kotlinVersion" android/gradle.properties
@@ -64,12 +74,12 @@ jobs:
       - name: Build release APK (bundled JS, no Metro needed)
         working-directory: android
         run: |
-          for i in 1 2 3; do
-            ./gradlew assembleRelease && break || {
-              echo "attempt $i failed, waiting 60s before retry..."
-              sleep 60
+          for i in 1 2 3 4 5; do
+            ./gradlew assembleRelease --no-daemon && break || {
+              echo "attempt $i failed, waiting 120s before retry..."
+              sleep 120
             }
-            if [ $i -eq 3 ]; then echo "build failed after 3 attempts"; exit 1; fi
+            if [ "$i" = "5" ]; then echo "build failed after 5 attempts"; exit 1; fi
           done
       - name: Upload APK
         uses: actions/upload-artifact@v7
