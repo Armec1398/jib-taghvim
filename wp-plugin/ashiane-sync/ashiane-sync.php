@@ -2,14 +2,20 @@
 /**
  * Plugin Name: Boghche Sync
  * Description: REST API for the Boghche app: auth + shared lists + installments, incomes, assets, expenses, methods, prices.
- * Version: 1.3.5
+ * Version: 1.3.6
  * Requires at least: 6.0
  */
 
 defined('ABSPATH') || exit;
 
-define('ASH_SYNC_VERSION', '1.3.5');
+define('ASH_SYNC_VERSION', '1.3.6');
 define('ASH_APP_NAME', 'boghche-app');
+
+// آدرس سرویس قیمت TGJU (اختیاری؛ دقیق و غیرتخمینی).
+// اول این ریپو را رایگان روی ورسل دیپلوی کن: https://github.com/sabernoori/tgju-live-prices-api
+// بعد آدرسش را اینجا بگذار، مثلا: https://tgju-live-prices.vercel.app
+// تا وقتی خالی است، قیمت‌ها از والکس می‌آیند (دلار=تتر و طلا/سکه تخمینی از طلای جهانی).
+if (!defined('ASH_TGJU_URL')) define('ASH_TGJU_URL', '');
 
 function ash_sync_tables() {
     global $wpdb;
@@ -474,7 +480,43 @@ function ash_g_delete($plural, $r) {
     return rest_ensure_response(array('id' => $id, 'deleted' => intval($ok)));
 }
 
+function ash_fetch_tgju($base) {
+    $url = rtrim(trim($base), '/') . '/api/prices?json=1';
+    $res = wp_remote_get($url, array('timeout' => 20));
+    if (is_wp_error($res)) return null;
+    $j = json_decode(wp_remote_retrieve_body($res), true);
+    if (!isset($j['data']) || !is_array($j['data'])) return null;
+    $d = $j['data'];
+    $num = function ($keys) use ($d) {
+        foreach ((array) $keys as $k) {
+            if (isset($d[$k]['value']) && floatval($d[$k]['value']) > 0) return floatval($d[$k]['value']);
+            // تطبیق نرم با بخشی از نام کلید، برای تفاوت نسخه‌ها
+            foreach ($d as $dk => $dv) {
+                if (stripos((string) $dk, (string) $k) !== false && isset($dv['value']) && floatval($dv['value']) > 0) return floatval($dv['value']);
+            }
+        }
+        return 0;
+    };
+    $out = array('t' => time(), 'src' => 'tgju');
+    $v = $num(array('price_dollar_rl', 'dollar')); if ($v > 0) $out['dollar_irt'] = round($v);
+    $v = $num(array('crypto-tether', 'tether')); if ($v > 0) $out['tether_irt'] = round($v);
+    elseif (isset($out['dollar_irt'])) $out['tether_irt'] = $out['dollar_irt'];
+    $v = $num(array('geram18', 'geram_18')); if ($v > 0) $out['gold_gram_18'] = round($v);
+    $v = $num(array('sekee', 'sekeb', 'seke_emami', 'seke_bahar')); if ($v > 0) $out['coin_full'] = round($v);
+    $v = $num(array('nim', 'nimseke', 'sekenim')); if ($v > 0) $out['coin_half'] = round($v);
+    $v = $num(array('rob', 'robseke', 'sekerob')); if ($v > 0) $out['coin_quarter'] = round($v);
+    if (count($out) <= 2) return null;
+    return $out;
+}
+
 function ash_fetch_market() {
+    $tgju = get_option('ash_tgju_url', '');
+    if (!$tgju && defined('ASH_TGJU_URL')) $tgju = ASH_TGJU_URL;
+    if ($tgju) {
+        $fx = ash_fetch_tgju($tgju);
+        if ($fx) return $fx;
+        // اگر سرویس tgju جواب نداد، به والکس برمی‌گردیم
+    }
     $res = wp_remote_get('https://api.wallex.ir/v1/markets', array('timeout' => 15));
     if (is_wp_error($res)) return null;
     $j = json_decode(wp_remote_retrieve_body($res), true);
@@ -486,7 +528,7 @@ function ash_fetch_market() {
         if ($s['baseAsset'] === 'PAXG' && $s['quoteAsset'] === 'TMN') $paxg = floatval($s['stats']['lastPrice']);
     }
     if ($usd <= 0) return null;
-    $out = array('dollar_irt' => round($usd), 't' => time());
+    $out = array('dollar_irt' => round($usd), 'tether_irt' => round($usd), 't' => time(), 'src' => 'wallex');
     if ($paxg > 0) {
         // هر اونس ≈ 31.1035 گرم طلای خالص؛ عیار 18 = 75٪
         $gram18 = $paxg / 31.1034768 * 0.75;
@@ -518,14 +560,14 @@ function ash_prices_get() {
         if (!wp_next_scheduled('ash_refresh_fx')) wp_schedule_single_event(time(), 'ash_refresh_fx');
     }
     $out = array();
-    foreach (array('dollar_irt', 'gold_gram_18', 'coin_full') as $k) {
-        // مقدار دستی کاربر اولویت دارد؛ وگرنه خودکار (تخمینی)
+    foreach (array('dollar_irt', 'tether_irt', 'gold_gram_18', 'coin_full', 'coin_half', 'coin_quarter') as $k) {
+        // مقدار دستی کاربر اولویت دارد؛ وگرنه خودکار (از tgju دقیق، از والکس تخمینی)
         if (isset($m[$k]) && floatval($m[$k]['pvalue']) > 0) {
-            $out[$k] = array('value' => $m[$k]['pvalue'] + 0, 'auto' => false, 'updated' => intval($m[$k]['updated']));
+            $out[$k] = array('value' => $m[$k]['pvalue'] + 0, 'auto' => false, 'exact' => true, 'updated' => intval($m[$k]['updated']));
         } elseif ($fx && isset($fx[$k])) {
-            $out[$k] = array('value' => $fx[$k] + 0, 'auto' => true, 'updated' => intval($fx['t']));
+            $out[$k] = array('value' => $fx[$k] + 0, 'auto' => true, 'exact' => (($fx['src'] ?? '') === 'tgju'), 'updated' => intval($fx['t']));
         } else {
-            $out[$k] = array('value' => 0, 'auto' => false, 'updated' => 0);
+            $out[$k] = array('value' => 0, 'auto' => false, 'exact' => false, 'updated' => 0);
         }
     }
     return rest_ensure_response($out);
@@ -533,7 +575,7 @@ function ash_prices_get() {
 
 function ash_prices_put($r) {
     $k = (string) $r->get_param('key');
-    if (!in_array($k, array('dollar_irt', 'gold_gram_18', 'coin_full'), true)) {
+    if (!in_array($k, array('dollar_irt', 'tether_irt', 'gold_gram_18', 'coin_full', 'coin_half', 'coin_quarter'), true)) {
         return new WP_Error('bad', 'invalid key', array('status' => 400));
     }
     $v = max(0, floatval($r->get_param('value')));

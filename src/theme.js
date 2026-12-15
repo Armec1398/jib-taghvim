@@ -73,7 +73,7 @@ export const KIND_LABELS = {
 // واحدهای هر نوع دارایی (ضریب تبدیل به واحد پایه برای ارزش‌گذاری)
 export const KIND_UNITS = {
   gold: [{ v: "gram", l: "گرم", k: 1 }, { v: "mesghal", l: "مثقال", k: 4.608 }, { v: "soot", l: "سوت", k: 0.001 }],
-  coin: [{ v: "coin", l: "عدد", k: 1 }],
+  coin: [{ v: "full", l: "تمام", k: 1 }, { v: "half", l: "نیم", k: 1 }, { v: "quarter", l: "ربع", k: 1 }],
   dollar: [{ v: "usd", l: "دلار", k: 1 }, { v: "usdt", l: "تتر", k: 1 }],
   toman: [{ v: "toman", l: "تومان", k: 1 }],
   loan: [{ v: "toman", l: "تومان", k: 1 }],

@@ -14,8 +14,21 @@ export function assetValue(a, prices) {
   const unitK = unitFactor(a.kind, a.unit);
   const p = prices || {};
   if (a.kind === "gold" && p.gold_gram_18?.value) return q * unitK * Number(p.gold_gram_18.value);
-  if (a.kind === "coin" && p.coin_full?.value) return q * unitK * Number(p.coin_full.value);
-  if (a.kind === "dollar" && p.dollar_irt?.value) return q * unitK * Number(p.dollar_irt.value);
+  if (a.kind === "coin") {
+    // واحد قدیمی coin یعنی تمام؛ هر نوع سکه قیمت خودش را دارد
+    const key = a.unit === "half" ? "coin_half" : a.unit === "quarter" ? "coin_quarter" : "coin_full";
+    if (p[key]?.value) return q * unitK * Number(p[key].value);
+    if (p.coin_full?.value) return q * unitK * Number(p.coin_full.value);
+    return 0;
+  }
+  if (a.kind === "dollar") {
+    // دلار آزاد و تتر دو قیمت جدا هستند
+    const key = a.unit === "usdt" ? "tether_irt" : "dollar_irt";
+    const fb = a.unit === "usdt" ? "dollar_irt" : "tether_irt";
+    if (p[key]?.value) return q * unitK * Number(p[key].value);
+    if (p[fb]?.value) return q * unitK * Number(p[fb].value);
+    return 0;
+  }
   if (a.kind === "toman" || a.kind === "loan") return q * unitK;
   return 0;
 }
@@ -27,6 +40,7 @@ function unitFactor(kind, unit) {
 }
 
 function unitLabelOf(a) {
+  if (a.kind === "coin" && (a.unit === "coin" || !a.unit)) return "تمام";
   const list = KIND_UNITS[a.kind] || [];
   const u = list.find((x) => x.v === a.unit) || list[0];
   return u ? u.l : "";
@@ -37,7 +51,10 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
   const [priceModal, setPriceModal] = useState(false);
   const [pg, setPg] = useState("");
   const [pc, setPc] = useState("");
+  const [ph, setPh] = useState("");
+  const [pq, setPq] = useState("");
   const [pd, setPd] = useState("");
+  const [pt, setPt] = useState("");
 
   const prices = data.prices || {};
   const total = useMemo(() => (data.assets || []).reduce((s, a) => s + assetValue(a, prices), 0), [data.assets, prices]);
@@ -62,31 +79,44 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
   const remove = (it) => confirmDel("حذف دارایی", `"${it.title}" حذف شود؟`, () => withApi(() => api.deleteAsset(it.id), reload));
 
   const openPrices = () => {
-    setPg(prices.gold_gram_18 && !prices.gold_gram_18.auto && Number(prices.gold_gram_18.value) ? String(prices.gold_gram_18.value) : "");
-    setPc(prices.coin_full && !prices.coin_full.auto && Number(prices.coin_full.value) ? String(prices.coin_full.value) : "");
-    setPd(prices.dollar_irt && !prices.dollar_irt.auto && Number(prices.dollar_irt.value) ? String(prices.dollar_irt.value) : "");
+    const man = (k) => (prices[k] && !prices[k].auto && Number(prices[k].value) ? String(prices[k].value) : "");
+    setPg(man("gold_gram_18"));
+    setPc(man("coin_full"));
+    setPh(man("coin_half"));
+    setPq(man("coin_quarter"));
+    setPd(man("dollar_irt"));
+    setPt(man("tether_irt"));
     setPriceModal(true);
   };
   const savePrices = async () => {
     const jobs = [];
     const cur = (k) => (prices[k] && !prices[k].auto ? Number(prices[k].value) : 0);
+    const put = (k, val) => { if (val !== "" || cur(k) > 0) jobs.push(api.setPrice(k, val === "" ? 0 : parseNum(val))); };
     // خالی + قیمت دستی موجود = پاک کردن (برگشت به خودکار)؛ خالی بدون قیمت دستی = بدون تغییر
-    if (pg !== "" || cur("gold_gram_18") > 0) jobs.push(api.setPrice("gold_gram_18", pg === "" ? 0 : parseNum(pg)));
-    if (pc !== "" || cur("coin_full") > 0) jobs.push(api.setPrice("coin_full", pc === "" ? 0 : parseNum(pc)));
-    if (pd !== "" || cur("dollar_irt") > 0) jobs.push(api.setPrice("dollar_irt", pd === "" ? 0 : parseNum(pd)));
+    put("gold_gram_18", pg);
+    put("coin_full", pc);
+    put("coin_half", ph);
+    put("coin_quarter", pq);
+    put("dollar_irt", pd);
+    put("tether_irt", pt);
     const ok = await withApi(async () => { for (const j of jobs) await j; }, reload);
     if (ok) setPriceModal(false);
   };
 
-  const priceRow = (label, icon, p, unit, est) => (
-    <View style={[styles.card, { flexDirection: "row", direction: "rtl", alignItems: "center", gap: 10 }]}>
-      <Text style={{ fontSize: 30 }}>{icon}</Text>
-      <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
-        <Text style={styles.cardTitle}>{label}</Text>
-        <Text style={styles.cardSub}>{p && Number(p.value) ? faNum(p.value) + " " + unit + (p.auto ? (est ? " (خودکار، تخمینی)" : " (خودکار)") : " (دستی)") : "ثبت نشده"}</Text>
+  const priceRow = (label, icon, p, unit, maybeEst) => {
+    const suffix = !p || !Number(p.value)
+      ? "ثبت نشده"
+      : faNum(p.value) + " " + unit + (p.auto ? ((maybeEst && !p.exact) ? " (خودکار، تخمینی)" : " (خودکار)") : " (دستی)");
+    return (
+      <View style={[styles.card, { flexDirection: "row", direction: "rtl", alignItems: "center", gap: 10 }]}>
+        <Text style={{ fontSize: 30 }}>{icon}</Text>
+        <View style={{ flex: 1, direction: "rtl", alignItems: "flex-start" }}>
+          <Text style={styles.cardTitle}>{label}</Text>
+          <Text style={styles.cardSub}>{suffix}</Text>
+        </View>
       </View>
-    </View>
-  );
+    );
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -122,9 +152,12 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
         ListFooterComponent={
           <View style={{ marginTop: 4 }}>
             <Text style={[styles.sumTitle, { textAlign: "right", marginBottom: 8, alignSelf: "flex-start" }]}>قیمت‌های روز بازار</Text>
-            {priceRow("دلار", "💵", prices.dollar_irt, "تومان")}
+            {priceRow("دلار آزاد", "💵", prices.dollar_irt, "تومان")}
+            {priceRow("تتر", "💵", prices.tether_irt, "تومان")}
             {priceRow("طلا ۱۸ عیار (گرم)", "🪙", prices.gold_gram_18, "تومان", true)}
-            {priceRow("سکه تمام بهار آزادی", "🪙", prices.coin_full, "تومان", true)}
+            {priceRow("سکه تمام", "🪙", prices.coin_full, "تومان", true)}
+            {priceRow("نیم سکه", "🪙", prices.coin_half, "تومان", true)}
+            {priceRow("ربع سکه", "🪙", prices.coin_quarter, "تومان", true)}
             <TouchableOpacity onPress={openPrices} style={[styles.btnGhost, { marginTop: 4 }]}>
               <Text style={styles.btnGhostTxt}>ویرایش قیمت دستی (خالی = خودکار)</Text>
             </TouchableOpacity>
@@ -157,10 +190,16 @@ export default function AssetsTab({ T, styles, data, reload, loading }) {
         onCancel={() => setPriceModal(false)} onSave={savePrices}>
         <Text style={styles.lbl}>طلا ۱۸ عیار (گرم) — خالی = خودکار</Text>
         <NumInput styles={styles} T={T} value={pg} onChange={setPg} placeholder="۰" />
-        <Text style={styles.lbl}>سکه تمام بهار آزادی — خالی = خودکار</Text>
+        <Text style={styles.lbl}>سکه تمام — خالی = خودکار</Text>
         <NumInput styles={styles} T={T} value={pc} onChange={setPc} placeholder="۰" />
-        <Text style={styles.lbl}>دلار — خالی = خودکار از بازار</Text>
+        <Text style={styles.lbl}>نیم سکه — خالی = خودکار</Text>
+        <NumInput styles={styles} T={T} value={ph} onChange={setPh} placeholder="۰" />
+        <Text style={styles.lbl}>ربع سکه — خالی = خودکار</Text>
+        <NumInput styles={styles} T={T} value={pq} onChange={setPq} placeholder="۰" />
+        <Text style={styles.lbl}>دلار آزاد — خالی = خودکار از بازار</Text>
         <NumInput styles={styles} T={T} value={pd} onChange={setPd} placeholder="۰" />
+        <Text style={styles.lbl}>تتر — خالی = خودکار از بازار</Text>
+        <NumInput styles={styles} T={T} value={pt} onChange={setPt} placeholder="۰" />
       </FieldModal>
     </View>
   );
