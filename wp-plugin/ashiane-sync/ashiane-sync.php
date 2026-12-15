@@ -2,20 +2,17 @@
 /**
  * Plugin Name: Boghche Sync
  * Description: REST API for the Boghche app: auth + shared lists + installments, incomes, assets, expenses, methods, prices.
- * Version: 1.3.6
+ * Version: 1.3.7
  * Requires at least: 6.0
  */
 
 defined('ABSPATH') || exit;
 
-define('ASH_SYNC_VERSION', '1.3.6');
+define('ASH_SYNC_VERSION', '1.3.7');
 define('ASH_APP_NAME', 'boghche-app');
 
-// آدرس سرویس قیمت TGJU (اختیاری؛ دقیق و غیرتخمینی).
-// اول این ریپو را رایگان روی ورسل دیپلوی کن: https://github.com/sabernoori/tgju-live-prices-api
-// بعد آدرسش را اینجا بگذار، مثلا: https://tgju-live-prices.vercel.app
-// تا وقتی خالی است، قیمت‌ها از والکس می‌آیند (دلار=تتر و طلا/سکه تخمینی از طلای جهانی).
-if (!defined('ASH_TGJU_URL')) define('ASH_TGJU_URL', '');
+// منبع قیمت دقیق: فید عمومی tgju (بدون ثبت‌نام و بدون دیپلوی).
+// اگر خواب بود، از والکس می‌آید (دلار=تتر و طلا/سکه تخمینی از طلای جهانی).
 
 function ash_sync_tables() {
     global $wpdb;
@@ -480,43 +477,51 @@ function ash_g_delete($plural, $r) {
     return rest_ensure_response(array('id' => $id, 'deleted' => intval($ok)));
 }
 
-function ash_fetch_tgju($base) {
-    $url = rtrim(trim($base), '/') . '/api/prices?json=1';
-    $res = wp_remote_get($url, array('timeout' => 20));
-    if (is_wp_error($res)) return null;
-    $j = json_decode(wp_remote_retrieve_body($res), true);
-    if (!isset($j['data']) || !is_array($j['data'])) return null;
-    $d = $j['data'];
-    $num = function ($keys) use ($d) {
-        foreach ((array) $keys as $k) {
-            if (isset($d[$k]['value']) && floatval($d[$k]['value']) > 0) return floatval($d[$k]['value']);
-            // تطبیق نرم با بخشی از نام کلید، برای تفاوت نسخه‌ها
-            foreach ($d as $dk => $dv) {
-                if (stripos((string) $dk, (string) $k) !== false && isset($dv['value']) && floatval($dv['value']) > 0) return floatval($dv['value']);
-            }
+function ash_tgju_num($cur, $keys, $maxAgeH = 72) {
+    foreach ((array) $keys as $k) {
+        if (!isset($cur[$k]['p'])) continue;
+        $n = floatval(str_replace(array(',', '٬'), '', (string) $cur[$k]['p']));
+        if ($n <= 0) continue;
+        // تازگی: اگر مهر زمانی قدیمی‌تر از حد بود، آن کلید را رد کن
+        if (isset($cur[$k]['ts'])) {
+            $ts = strtotime((string) $cur[$k]['ts']);
+            if ($ts && (time() - $ts) > $maxAgeH * 3600) continue;
         }
-        return 0;
-    };
-    $out = array('t' => time(), 'src' => 'tgju');
-    $v = $num(array('price_dollar_rl', 'dollar')); if ($v > 0) $out['dollar_irt'] = round($v);
-    $v = $num(array('crypto-tether', 'tether')); if ($v > 0) $out['tether_irt'] = round($v);
-    elseif (isset($out['dollar_irt'])) $out['tether_irt'] = $out['dollar_irt'];
-    $v = $num(array('geram18', 'geram_18')); if ($v > 0) $out['gold_gram_18'] = round($v);
-    $v = $num(array('sekee', 'sekeb', 'seke_emami', 'seke_bahar')); if ($v > 0) $out['coin_full'] = round($v);
-    $v = $num(array('nim', 'nimseke', 'sekenim')); if ($v > 0) $out['coin_half'] = round($v);
-    $v = $num(array('rob', 'robseke', 'sekerob')); if ($v > 0) $out['coin_quarter'] = round($v);
-    if (count($out) <= 2) return null;
-    return $out;
+        return $n;
+    }
+    return 0;
+}
+
+function ash_fetch_tgju_direct() {
+    // tgju اعداد داخلی را به ریال می‌دهد؛ اپ ما تومان می‌خواهد
+    $map = array(
+        'dollar_irt'   => array('price_dollar_rl'),
+        'tether_irt'   => array('crypto-tether-irr'),
+        'gold_gram_18' => array('geram18'),
+        'coin_full'    => array('sekee'),
+        'coin_half'    => array('nim'),
+        'coin_quarter' => array('rob'),
+    );
+    foreach (array('call1', 'call2', 'call3', 'call4', 'call5') as $host) {
+        $res = wp_remote_get('https://' . $host . '.tgju.org/ajax.json', array('timeout' => 20));
+        if (is_wp_error($res)) continue;
+        $j = json_decode(wp_remote_retrieve_body($res), true);
+        if (!isset($j['current']) || !is_array($j['current'])) continue;
+        $out = array('t' => time(), 'src' => 'tgju');
+        foreach ($map as $k => $keys) {
+            $rial = ash_tgju_num($j['current'], $keys);
+            if ($rial > 0) $out[$k] = round($rial / 10);
+        }
+        if (count($out) <= 2) continue;
+        return $out;
+    }
+    return null;
 }
 
 function ash_fetch_market() {
-    $tgju = get_option('ash_tgju_url', '');
-    if (!$tgju && defined('ASH_TGJU_URL')) $tgju = ASH_TGJU_URL;
-    if ($tgju) {
-        $fx = ash_fetch_tgju($tgju);
-        if ($fx) return $fx;
-        // اگر سرویس tgju جواب نداد، به والکس برمی‌گردیم
-    }
+    $fx = ash_fetch_tgju_direct();
+    if ($fx) return $fx;
+    // اگر فید tgju خواب بود، به والکس برمی‌گردیم
     $res = wp_remote_get('https://api.wallex.ir/v1/markets', array('timeout' => 15));
     if (is_wp_error($res)) return null;
     $j = json_decode(wp_remote_retrieve_body($res), true);
